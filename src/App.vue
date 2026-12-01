@@ -404,6 +404,8 @@ import { staffOwnRows, staffOwnTemplateCsv } from './utils/imports/staffOwn.js'
 import { regionCapacityDailyRows, regionCapacityDailyTemplateCsv } from './utils/imports/regionCapacityDaily.js'
 import { channelCapacityDailyRows, channelCapacityDailyTemplateCsv } from './utils/imports/channelCapacityDaily.js'
 import { staffCapacityDailyRows, staffCapacityDailyTemplateCsv } from './utils/imports/staffCapacityDaily.js'
+import { chnManagerRows, chnManagerTemplateCsv } from './utils/imports/chnManager.js'
+import { selfTeamRows, selfTeamTemplateCsv } from './utils/imports/selfTeam.js'
 // ==================== 图标与样式 ====================
 const teamNavIconStyle={mask:'url("'+teamUsersIcon+'") center / contain no-repeat',"-webkit-mask":'url("'+teamUsersIcon+'") center / contain no-repeat'}
 const warningIcons = {
@@ -476,7 +478,9 @@ const importConfig = [
       { key: 'terminal', label: '末梢维度', icon: '末', color: 'blue', parse: terminalInfoRows },
       { key: 'areaContractor', label: '包片商维度', icon: '商', color: 'blue', parse: areaContractorRows },
       { key: 'staff', label: '自控团队工号', icon: '控', color: 'blue', parse: staffInfoRows },
-      { key: 'staffOwn', label: '自有团队工号', icon: '有', color: 'blue', parse: staffOwnRows }
+      { key: 'staffOwn', label: '自有团队工号', icon: '有', color: 'blue', parse: staffOwnRows },
+      { key: 'chnManager', label: '渠道看管表', icon: '管', color: 'blue', parse: chnManagerRows },
+      { key: 'selfTeam', label: '自控队伍看管表', icon: '看', color: 'blue', parse: selfTeamRows }
     ],
     show: true
   },
@@ -509,6 +513,8 @@ const templateGetters = {
   terminal: () => ['末梢维度表导入模板.csv', terminalInfoTemplateCsv()],
   staff: () => ['自控团队工号表导入模板.csv', staffInfoTemplateCsv()],
   staffOwn: () => ['自有团队工号表导入模板.csv', staffOwnTemplateCsv()],
+  chnManager: () => ['渠道看管表导入模板.csv', chnManagerTemplateCsv()],
+  selfTeam: () => ['自控队伍看管表导入模板.csv', selfTeamTemplateCsv()],
   areaContractor: () => ['包片商维度表导入模板.csv', areaContractorTemplateCsv()],
   region: () => ['区域汇总产能表导入模板.csv', regionCapacityTemplateCsv()],
   channel: () => ['渠道汇总产能表导入模板.csv', channelCapacityTemplateCsv()],

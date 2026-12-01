@@ -23,7 +23,12 @@ export function findHeaderRow(data) {
     const isStaffBroadbandTable = set.has('ngboss_id') && set.has('type') && set.has('monthly_kd_target')
     const isStaffCategoryTable = set.has('target_month') && set.has('team_type') && set.has('product_id')
     const isContractorTable = set.has('chn_code') && set.has('mon') && set.has('monthly_kd_target')
-    return isBizTable || isDailyCapacityTable || isChannelInfoTable || isDimensionTable || isPermissionTable || isStaffBroadbandTable || isStaffCategoryTable || isContractorTable
+    
+    // 看管表表头：自控队伍看管表使用 manager_no/team_type，旧模板使用 team
+    const isChnManagerTable = set.has('channel_code') && set.has('manager_no')
+    const isSelfTeamTable = set.has('staff_no') && (set.has('manager_no') || set.has('team'))
+
+    return isBizTable || isDailyCapacityTable || isChannelInfoTable || isDimensionTable || isPermissionTable || isStaffBroadbandTable || isStaffCategoryTable || isContractorTable || isChnManagerTable || isSelfTeamTable
   })
   if (header < 0) throw new Error('没有找到有效表头')
   return data.slice(header).filter((row,index) => !String(row[0] || '').startsWith('仅供联调') && !(index === 1 && /^(说明（导入自动跳过）|必填（导入时请删除示例行）)/.test(String(row[0] || ''))))

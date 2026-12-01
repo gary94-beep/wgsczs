@@ -8,10 +8,7 @@ function init() {
 
   // ========== 鉴权与安全配置 ==========
   // 仅放开特定接口免 Token 校验（给技术人员使用）
-  var authWhiteList = [
-    // 'wgsc_importCapacity'
-  ];
-  
+  var authWhiteList = [];
   // 技术人员导数专属密钥（请在此处填入你的32位密钥）
   var IMPORT_SECRET = "a3dE5gH7jK9mWgSCzSpQ4sTyZ0cF2J";
   
@@ -32,48 +29,34 @@ function init() {
     staffCategoryTarget: "app_open_api_c001_wgsc_staff_target_m_1",
     areaContractor: "app_open_api_c002_wgsc_area_contractor_1",
     staffOwn: "app_open_api_c001_wgsc_staff_own_team_1",
-    // 新增的日产能表
     regionDay: "app_open_api_c002_wgsc_reg_capacity_d_1",
     channelDay: "app_open_api_c002_wgsc_chn_capacity_d_1",
     staffDay: "app_open_api_c002_wgsc_stf_capacity_d_1",
-    // ★ 截图对应的新表
-    bbProgressDay: "app_open_api_c001_wgsc_bb_progress_d_1"
+    bbProgressDay: "app_open_api_c001_wgsc_bb_progress_d_1",
+    chnManager: "app_open_api_c001_wgsc_chn_manager_1",
+    selfTeam: "app_open_api_c001_wgsc_self_team_1"
   };
 
-  // ========== 产品 ==========
   var products = [
     { productId: "newNumbers", productName: "放号", unit: "户" },
     { productId: "plan119", productName: "高套（129+）", unit: "户" },
     { productId: "homeBroadband", productName: "手宽新增", unit: "户" }
   ];
 
-  // ========== 工具函数 ==========
   function text(v) {
     return String(v === null || v === undefined ? "" : v).replace(/^\s+|\s+$/g, "");
   }
-
-  function parse(v) {
-    for (var i = 0; i < 3 && typeof v === "string"; i++) {
-      try { v = JSON.parse(v); } catch (e) { break; }
-    }
-    return v;
-  }
-
+  function parse(v) { for (var i = 0; i < 3 && typeof v === "string"; i++) { try { v = JSON.parse(v); } catch (e) { break; } } return v; }
   function find(v, keys) {
     var q = [parse(v)];
     for (var i = 0; i < q.length && i < 1000; i++) {
       var o = parse(q[i]);
       if (!o || typeof o !== "object") continue;
-      for (var j = 0; j < keys.length; j++) {
-        if (o[keys[j]] !== undefined && o[keys[j]] !== null && o[keys[j]] !== "") return o[keys[j]];
-      }
-      for (var k in o) {
-        if (Object.prototype.hasOwnProperty.call(o, k)) q.push(o[k]);
-      }
+      for (var j = 0; j < keys.length; j++) { if (o[keys[j]] !== undefined && o[keys[j]] !== null && o[keys[j]] !== "") return o[keys[j]]; }
+      for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) q.push(o[k]); }
     }
     return "";
   }
-
   function sql(query, args, reading) {
     var res = parse(CustomizeUtil.abilitySql(query, args || {}));
     if (!res || typeof res !== "object") throw new Error("SQL返回结构异常");
@@ -84,38 +67,16 @@ function init() {
     if (!data || Object.prototype.toString.call(data.results) !== "[object Array]") throw new Error("SQL查询缺少data.results");
     return data.results;
   }
-
-  function num(v) {
-    if (v === null || v === undefined || text(v) === "" || !isFinite(Number(v)) || Number(v) < 0) throw new Error("数值必须非负且有限");
-    return Number(v);
-  }
-
-  function optionalTarget(v) {
-    return v === null || v === undefined || text(v) === "" ? null : num(v);
-  }
-
-  function pad(n) {
-    return n < 10 ? "0" + n : "" + n;
-  }
-
-  function formatDate(d) {
-    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate());
-  }
-
+  function num(v) { if (v === null || v === undefined || text(v) === "" || !isFinite(Number(v)) || Number(v) < 0) throw new Error("数值必须非负且有限"); return Number(v); }
+  function optionalTarget(v) { return v === null || v === undefined || text(v) === "" ? null : num(v); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function formatDate(d) { return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
   function date(v) {
     var s;
-    if (Object.prototype.toString.call(v) === "[object Date]") {
-      s = v.getFullYear() + "-" + pad(v.getMonth() + 1) + "-" + pad(v.getDate());
-    } else if (typeof v === "number" && isFinite(v)) {
-      var d1 = new Date(v + 8 * 3600000);
-      s = d1.getUTCFullYear() + "-" + pad(d1.getUTCMonth() + 1) + "-" + pad(d1.getUTCDate());
-    } else {
-      s = text(v);
-      s = s.replace(/[T\s].*$/, "").slice(0, 10);
-      s = s.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
-      s = s.replace(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/, function (_, y, m, d) {
-        return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2);
-      });
+    if (Object.prototype.toString.call(v) === "[object Date]") { s = v.getFullYear() + "-" + pad(v.getMonth() + 1) + "-" + pad(v.getDate()); }
+    else if (typeof v === "number" && isFinite(v)) { var d1 = new Date(v + 8 * 3600000); s = d1.getUTCFullYear() + "-" + pad(d1.getUTCMonth() + 1) + "-" + pad(d1.getUTCDate()); }
+    else {
+      s = text(v).replace(/[T\s].*$/, "").slice(0, 10).replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3").replace(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/, function (_, y, m, d) { return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); });
       var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
       if (m) s = m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
     }
@@ -123,54 +84,29 @@ function init() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(d2.getTime()) || formatDate(d2) !== s) throw new Error("无效日期：" + v + "（类型：" + typeof v + "）");
     return s;
   }
-
   function product(v) {
     v = text(v);
     if (v === "129+高套" || v === "119+套餐") v = "plan119";
     if (v === "手宽归档") v = "homeBroadband";
-    for (var i = 0; i < products.length; i++) {
-      if (products[i].productName === v || products[i].productId === v) return products[i];
-    }
+    for (var i = 0; i < products.length; i++) { if (products[i].productName === v || products[i].productId === v) return products[i]; }
     throw new Error("未知产品：" + v + "；高套统一使用129+口径");
   }
-
   function period(v) {
-    var map = {
-      "月产能（mon）": "mon",
-      "日产能（day）": "day",
-      "小时产能（hour）": "hour",
-      "7天产能（week）": "week",
-      "上月同期产能（last mon）": "last_mon"
-    };
+    var map = { "月产能（mon）": "mon", "日产能（day）": "day", "小时产能（hour）": "hour", "7天产能（week）": "week", "上月同期产能（last mon）": "last_mon" };
     v = map[text(v)] || text(v);
     if (["mon", "day", "hour", "week", "last_mon"].indexOf(v) < 0) throw new Error("无效产能周期");
     return v;
   }
-
-  function gridId(b, g) {
-    return b + "::" + g;
-  }
-
-  function normalizeMobile(value) {
-    var s = String(value || '').replace(/^\s+|\s+$/g, '').replace(/^['"]+|['"]+$/g, '').replace(/\s/g, '');
-    var m = s.match(/1\d{10}/);
-    return m ? m[0] : s;
-  }
-
+  function gridId(b, g) { return b + "::" + g; }
+  function normalizeMobile(value) { var s = String(value || '').replace(/^\s+|\s+$/g, '').replace(/^['"]+|['"]+$/g, '').replace(/\s/g, ''); var m = s.match(/1\d{10}/); return m ? m[0] : s; }
   function permission(phone) {
     var a = sql("SELECT name,phone,role,branch,grid,super_admin FROM " + tables.permission + " WHERE phone=#{phone} AND enabled=1 ORDER BY id DESC LIMIT 1", { phone: phone }, true);
     if (!a || a.length === 0) throw new Error("该手机号无有效权限");
     var p = a[0];
     p.role = { 1: "city", 2: "branch", 3: "grid" }[String(p.role)];
     if (["city", "branch", "grid"].indexOf(p.role) < 0 || (p.role !== "city" && !p.branch) || (p.role === "grid" && !p.grid)) throw new Error("权限记录缺少组织范围");
-    return {
-      name: p.name, phone: p.phone, role: p.role, cityName: "中山市",
-      branchName: p.branch || "", branchId: p.role === "city" ? "" : p.branch,
-      gridName: p.grid || "", gridId: p.role === "grid" ? gridId(p.branch, p.grid) : "",
-      isSuperAdmin: Number(p.super_admin) === 1
-    };
+    return { name: p.name, phone: p.phone, role: p.role, cityName: "中山市", branchName: p.branch || "", branchId: p.role === "city" ? "" : p.branch, gridName: p.grid || "", gridId: p.role === "grid" ? gridId(p.branch, p.grid) : "", isSuperAdmin: Number(p.super_admin) === 1 };
   }
-
   function authenticate() {
     var token = text(Params.token);
     if (!token) throw new Error("00008: token不能为空");
@@ -183,32 +119,19 @@ function init() {
     if (!/^1\d{10}$/.test(phone)) throw new Error("00008: token未解析到手机号");
     return permission(phone);
   }
-
   function scope(b, g, args) {
     var s = "";
-    if (user && user.role !== "city") {
-      args.authBranch = user.branchName;
-      s += " AND " + b + "=#{authBranch}";
-    }
-    if (user && user.role === "grid") {
-      args.authGrid = user.gridName;
-      s += " AND " + g + "=#{authGrid}";
-    }
+    if (user && user.role !== "city") { args.authBranch = user.branchName; s += " AND " + b + "=#{authBranch}"; }
+    if (user && user.role === "grid") { args.authGrid = user.gridName; s += " AND " + g + "=#{authGrid}"; }
     return s;
   }
-
   function latest(table) {
     var args = {};
     var a = sql("SELECT MAX(stat_date) AS stat_date FROM " + table + " WHERE 1=1" + scope("branch_company", "grid_name", args), args, true);
     if (!a[0] || !a[0].stat_date) return "";
     var raw = a[0].stat_date;
-    try {
-      return date(raw);
-    } catch (e) {
-      throw new Error("latest()失败：table=" + table + " raw=" + JSON.stringify(raw) + " type=" + typeof raw + " message=" + e.message);
-    }
+    try { return date(raw); } catch (e) { throw new Error("latest()失败：table=" + table + " raw=" + JSON.stringify(raw) + " type=" + typeof raw + " message=" + e.message); }
   }
-
   function pagedSql(query, args, order) {
     var result = [], size = 1000;
     for (var offset = 0; ; offset += size) {
@@ -219,56 +142,28 @@ function init() {
       if (offset >= 999000) throw new Error("聚合结果超过100万条，请缩小查询范围");
     }
   }
-
-  function now() {
-    var d = new Date(new Date().getTime() + 8 * 3600000);
-    return formatDate(d) + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds());
-  }
-
+  function now() { var d = new Date(new Date().getTime() + 8 * 3600000); return formatDate(d) + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()); }
   function snapshot(v) {
-    if (typeof v === "number" && isFinite(v)) {
-      var d = new Date(v + 8 * 3600000);
-      return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds());
-    }
-    var s = text(v)
-      .replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, "$1-$2-$3 $4:00:00")
-      .replace(/^(\d{4})(\d{2})(\d{2})\s+(\d{2})(\d{2})(\d{2})$/, "$1-$2-$3 $4:$5:$6")
-      .replace(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(\s+)/, function (_, y, m, d, separator) {
-        return y + "-" + pad(Number(m)) + "-" + pad(Number(d)) + separator;
-      })
-      .replace("T", " ").slice(0, 19);
+    if (typeof v === "number" && isFinite(v)) { var d = new Date(v + 8 * 3600000); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()); }
+    var s = text(v).replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, "$1-$2-$3 $4:00:00").replace(/^(\d{4})(\d{2})(\d{2})\s+(\d{2})(\d{2})(\d{2})$/, "$1-$2-$3 $4:$5:$6").replace(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(\s+)/, function (_, y, m, d, separator) { return y + "-" + pad(Number(m)) + "-" + pad(Number(d)) + separator; }).replace("T", " ").slice(0, 19);
     if (!s) return now();
     date(s);
     if (!/^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/.test(s)) throw new Error("无效取数时间");
     return s;
   }
-
-  function admin() {
-    if (user && !user.isSuperAdmin) throw new Error("仅超级管理员可导入或维护");
-  }
-
-  function array(v) {
-    var a = parse(v);
-    if (Object.prototype.toString.call(a) !== "[object Array]" || !a.length) throw new Error("rows须为1至10000条数组");
-    return a;
-  }
-
+  function admin() { if (user && !user.isSuperAdmin) throw new Error("仅超级管理员可导入或维护"); }
+  function array(v) { var a = parse(v); if (Object.prototype.toString.call(a) !== "[object Array]" || !a.length) throw new Error("rows须为1至10000条数组"); return a; }
   function upsert(table, fields, record) {
     var vals = [], updates = [];
-    for (var i = 0; i < fields.length; i++) {
-      vals.push("#{" + fields[i] + "}");
-      updates.push(fields[i] + "=VALUES(" + fields[i] + ")");
-    }
+    for (var i = 0; i < fields.length; i++) { vals.push("#{" + fields[i] + "}"); updates.push(fields[i] + "=VALUES(" + fields[i] + ")"); }
     sql("INSERT INTO " + table + " (" + fields.join(",") + ") VALUES (" + vals.join(",") + ") ON DUPLICATE KEY UPDATE " + updates.join(","), record, false);
   }
-
   function importGoal(v, integer) {
     if (text(v) === "无" || text(v) === "") return null;
     var n = num(v);
     if (!/^\d+(?:\.\d{1,2})?$/.test(text(v)) || n >= 1e16 || Math.round(n * 100) > 9007199254740991 || (integer && Math.floor(n) !== n)) throw new Error("目标须为非负" + (integer ? "整数" : "数，最多两位小数"));
     return n;
   }
-
   function importMonth(v, shortMonth) {
     var s = text(v), m = /^(\d{4})[-/](\d{1,2})$/.exec(s) || /^(\d{4})(\d{2})$/.exec(s);
     if (m && Number(m[1]) >= 1900 && Number(m[2]) >= 1 && Number(m[2]) <= 12) return m[1] + "-" + pad(Number(m[2]));
@@ -281,6 +176,7 @@ function init() {
     admin();
     isDaily = isDaily === true || isDaily === 1 || text(isDaily) === "true" || text(isDaily) === "1";
     isAppend = isAppend === true || isAppend === 1 || text(isAppend) === "true" || text(isAppend) === "1";
+    
     var configs = capacity
       ? (isDaily
         ? {
@@ -301,8 +197,11 @@ function init() {
           staffCategoryTarget: ["staffCategoryTarget", ["target_month","team_type","product_id","product_name","month_base_target","month_challenge_target"], ["target_month","team_type","product_id"]],
           areaContractor: ["areaContractor", ["branch","grid","chn_name","chn_code","monthly_kd_target","mon"], ["chn_code","mon"]],
           staffOwn: ["staffOwn", ["branch", "grid", "staff_no", "staff_name", "team"], ["staff_no"]],
-          permission: ["permission", ["name", "phone", "role", "branch", "grid", "super_admin", "enabled"]]
+          permission: ["permission", ["name", "phone", "role", "branch", "grid", "super_admin", "enabled"]],
+          chnManager: ["chnManager", ["channel_code", "channel_name", "manager_no", "manager_name", "manager_type", "channel_type"], ["channel_code"]],
+          selfTeam: ["selfTeam", ["staff_no", "branch_company", "grid_name", "staff_name", "team_type", "manager_name", "manager_no"], ["staff_no"]]
         };
+        
     var target = text(Params.target);
     var config = configs[target];
     if (!config) throw new Error("无效target");
@@ -310,14 +209,11 @@ function init() {
     var records = [];
     var seen = {};
     var skipped = 0;
-    var skippedTime = 0; // 记录时间拦截的条数
+    var skippedTime = 0;
 
-    // 计算昨天 23 时的数字界限 (如 "2026111923")
     var nowTime = new Date();
     var yesterday = new Date(nowTime.getTime() - 24 * 60 * 60 * 1000); 
     var limitStatDateStr = yesterday.getFullYear() + pad(yesterday.getMonth() + 1) + pad(yesterday.getDate()) + "23";
-    
-    // 获取当前的 snapshot_time，直接在这里生成，避免循环里重复计算
     var currentSnapshotTime = now();
 
     for (var i = 0; i < rows.length; i++) {
@@ -325,37 +221,19 @@ function init() {
       var fields = config[1];
       for (var j = 0; j < fields.length; j++) r[fields[j]] = text(rows[i][fields[j]]);
       
-      // 1. 产能数据跳过“未知”
-      if (capacity) {
-        if (r.branch_company === "未知" || r.grid_name === "未知") {
-          skipped++;
-          continue; 
-        }
-      }
-
+      if (capacity) { if (r.branch_company === "未知" || r.grid_name === "未知") { skipped++; continue; } }
       if (target === "permission") r.is_super_admin = text(rows[i].is_super_admin === undefined ? rows[i].super_admin : rows[i].is_super_admin);
       
       if (capacity) {
         r.capacity = num(rows[i].capacity);
         r.stat_date = isDaily ? text(r.stat_date) : date(r.stat_date);
-        
-        // 2. 仅限日产能，判断 stat_date 是否 > 昨天 23 时
         if (isDaily) {
           var sdStr = String(r.stat_date).substring(0, 10);
-          if (Number(sdStr) > Number(limitStatDateStr)) {
-            skippedTime++;
-            continue; // 拦截今天的数据
-          }
-          // 强制把 snapshot_time 替换为当下时间
+          if (Number(sdStr) > Number(limitStatDateStr)) { skippedTime++; continue; }
           r.snapshot_time = currentSnapshotTime;
-        } else {
-          // 非日产能保持原有逻辑
-          r.snapshot_time = snapshot(r.snapshot_time);
-        }
-
+        } else { r.snapshot_time = snapshot(r.snapshot_time); }
         if (!isDaily) r.prod_period_type = period(r.prod_period_type);
         r.product_name = product(r.product_name).productName;
-        
         if (!r.branch_company || !r.grid_name || !r.stat_date || (target !== "region" && (!r.channel_code || !r.channel_name)) || (target === "staff" && !r.staff_no)) throw new Error("第" + (i + 1) + "行缺必填字段");
       } else {
         if (config[2]) {
@@ -369,8 +247,22 @@ function init() {
             if (r.month_base_target === null && r.month_challenge_target === null) throw new Error("基础值和挑战值至少填写一项");
             if (r.month_base_target !== null && r.month_challenge_target !== null && r.month_challenge_target < r.month_base_target) throw new Error("挑战值不能小于基础值");
           } else {
-            var limits = target === "areaContractor" ? {branch:32,grid:32,chn_name:128,chn_code:20} : {type:32,name:32,branch:32,grid:32,ngboss_id:32};
-            for (var required in limits) if (!r[required] || r[required].length > limits[required]) throw new Error("第" + (i+1) + "行" + required + "缺失或过长");
+            // 各导入类型字段不同：此前把所有带唯一键的表都按 staffBroadbandTarget 校验，导致渠道看管表等被误判缺少 type。
+            var limits = {
+              staffBroadbandTarget: {type:32,name:32,branch:32,grid:32,ngboss_id:32},
+              areaContractor: {branch:32,grid:32,chn_name:128,chn_code:20},
+              channelInfo: {chn_code:64,chn_name:128,branch:64,grid:64},
+              terminal: {staff_no:64,staff_name:64,branch:64,grid:64},
+              staff: {staff_no:64,staff_name:64,branch:64,grid:64},
+              staffOwn: {branch:32,grid:32,staff_no:32,staff_name:32},
+              chnManager: {channel_code:32,channel_name:256,manager_no:32,manager_name:64},
+              selfTeam: {staff_no:32,branch_company:32,grid_name:32,staff_name:32,team_type:32,manager_no:32}
+            }[target];
+            if (limits) {
+              for (var required in limits) {
+                if (!r[required] || r[required].length > limits[required]) throw new Error("第" + (i + 1) + "行" + required + "缺失或过长");
+              }
+            }
             if (target === "staffBroadbandTarget" && (["营业员","终端驻店员"].indexOf(r.type) < 0 || r.business_hall.length > 64)) throw new Error("人员类型或营业厅名称无效");
             r.monthly_kd_target = importGoal(rows[i].monthly_kd_target, false);
             if (target === "areaContractor") r.mon = importMonth(r.mon, true);
@@ -379,17 +271,15 @@ function init() {
           if (!r.name || !/^1\d{10}$/.test(r.phone) || ["city", "branch", "grid"].indexOf(r.role) < 0 || !/^[01]$/.test(r.is_super_admin) || !/^[01]$/.test(r.enabled)) throw new Error("权限姓名/手机号/角色/标志无效");
           if ((r.role !== "city" && !r.branch) || (r.role === "grid" && !r.grid) || (r.role === "city" && (r.branch || r.grid)) || (r.role === "branch" && r.grid)) throw new Error("权限组织范围无效");
           if (user && r.phone === user.phone && (r.is_super_admin !== "1" || r.enabled !== "1")) throw new Error("不能禁用或降级当前超级管理员");
-          r.role = { city: 1, branch: 2, grid: 3 }[r.role];
-          r.super_admin = Number(r.is_super_admin);
-          delete r.is_super_admin;
-        } else if (!r.branch || !r.grid || (target === "channelInfo" ? !r.chn_code || !r.chn_name : !r.staff_no || !r.staff_name)) throw new Error("第" + (i + 1) + "行缺必填字段");
-        
-        if (target === "staffOwn") {
-          if (!r.branch || !r.grid || !r.staff_no || !r.staff_name) {
-             throw new Error("第" + (i + 1) + "行缺必填字段(branch/grid/staff_no/staff_name)");
+          r.role = { city: 1, branch: 2, grid: 3 }[r.role]; r.super_admin = Number(r.is_super_admin); delete r.is_super_admin;
+        } else if (!r.branch || !r.grid || (target === "channelInfo" ? !r.chn_code || !r.chn_name : !r.staff_no || !r.staff_name)) {
+          // 注意：chnManager 和 selfTeam 走的是非产能分支，字段名没有 branch 等，这里为了防崩加个判断
+          if (target !== "chnManager" && target !== "selfTeam") {
+            throw new Error("第" + (i + 1) + "行缺必填字段");
           }
         }
-
+        
+        if (target === "staffOwn") { if (!r.branch || !r.grid || !r.staff_no || !r.staff_name) throw new Error("第" + (i + 1) + "行缺必填字段(branch/grid/staff_no/staff_name)"); }
         if (target === "channelInfo") {
           var star = r.star.match(/([0-9三四五六七八九十])\s*星/);
           if (!r.star_level) r.star_level = star && (Number(star[1]) >= 3 || /[三四五六七八九十]/.test(star[1])) ? "三星+" : "非三星+";
@@ -399,11 +289,10 @@ function init() {
         if (target === "staff") { r.job = r.job || r.team_type; r.team_type = r.team_type || r.job; if (!r.job || (["行销经理","商企经理","装维随销"].indexOf(r.job) >= 0 && r.job !== r.team_type)) throw new Error("岗位和队伍类别不一致"); }
         if (target === "staff" && ["行销经理", "商企经理", "装维随销"].indexOf(r.team_type) < 0) throw new Error("队伍类型须为行销经理/商企经理/装维随销");
       }
+      
       var key = capacity
-        ? JSON.stringify(isDaily
-          ? [r.stat_date, r.branch_company, r.grid_name, r.channel_code, r.staff_no, r.product_name]
-          : [r.stat_date, r.branch_company, r.grid_name, r.channel_code, r.staff_no, r.prod_period_type, r.product_name])
-        : config[2] ? JSON.stringify(config[2].map(function (field) { return r[field]; })) : (r.phone || r.chn_code || r.staff_no);
+        ? JSON.stringify(isDaily ? [r.stat_date, r.branch_company, r.grid_name, r.channel_code, r.staff_no, r.product_name] : [r.stat_date, r.branch_company, r.grid_name, r.channel_code, r.staff_no, r.prod_period_type, r.product_name])
+        : config[2] ? JSON.stringify(config[2].map(function (field) { return r[field]; })) : (r.phone || r.chn_code || r.staff_no || r.channel_code);
       if (seen[key]) throw new Error("第" + (i + 1) + "行重复唯一键");
       seen[key] = true;
       records.push(r);
@@ -441,26 +330,17 @@ function init() {
             sql("INSERT INTO " + tables.permission + " (name, phone, role, branch, grid, super_admin, enabled) VALUES (#{name}, #{phone}, #{role}, #{branch}, #{grid}, #{super_admin}, #{enabled})", rec, false);
           }
           success++;
-        } catch (e) {
-          errors.push("第" + (k + 1) + "行写入失败：" + e.message);
-        }
+        } catch (e) { errors.push("第" + (k + 1) + "行写入失败：" + e.message); }
       }
     } else {
       var tableName = tables[config[0]];
-      
-      // ★ 如果全部被拦截，直接返回，防止清空表
       if (records.length === 0) {
         var msg = "导入执行完毕：成功 0 条，跳过 " + skipped + " 条，失败 0 条。";
         if (skippedTime > 0) msg += "（注：有 " + skippedTime + " 条数据的 stat_date 大于昨日 23 时，已忽略）";
         return { total: rows.length, success: 0, skipped: skipped, failed: 0, msg: msg, errors: [], mode: "replace" };
       }
-
       if (!isAppend) {
-        try {
-          sql("DELETE FROM " + tableName, {}, false);
-        } catch (delErr) {
-          throw new Error("清空表 " + tableName + " 失败，终止导入。原因：" + delErr.message);
-        }
+        try { sql("DELETE FROM " + tableName, {}, false); } catch (delErr) { throw new Error("清空表 " + tableName + " 失败，终止导入。原因：" + delErr.message); }
       }
       var fields = config[1];
       var BATCH_SIZE = 500; 
@@ -470,46 +350,23 @@ function init() {
         var valueParts = [];
         for (var bi = 0; bi < batch.length; bi++) {
           var placeholders = [];
-          for (var fi = 0; fi < fields.length; fi++) {
-            var paramName = "v_" + bi + "_" + fi;
-            args[paramName] = batch[bi][fields[fi]];
-            placeholders.push("#{" + paramName + "}");
-          }
+          for (var fi = 0; fi < fields.length; fi++) { var paramName = "v_" + bi + "_" + fi; args[paramName] = batch[bi][fields[fi]]; placeholders.push("#{" + paramName + "}"); }
           valueParts.push("(" + placeholders.join(",") + ")");
         }
         var insertSql = "INSERT INTO " + tableName + " (" + fields.join(",") + ") VALUES " + valueParts.join(",");
-        try {
-          sql(insertSql, args, false);
-          success += batch.length;
-        } catch (e) {
-          errors.push("第 " + (b + 1) + "~" + (b + batch.length) + " 行批量写入失败：" + e.message);
-        }
+        try { sql(insertSql, args, false); success += batch.length; } catch (e) { errors.push("第 " + (b + 1) + "~" + (b + batch.length) + " 行批量写入失败：" + e.message); }
       }
     }
     
-    // ========== 拼接提示信息 ==========
     var finalFailed = rows.length - success - skipped - skippedTime;
     var msg = "导入执行完毕：成功 " + success + " 条，跳过 " + (skipped + skippedTime) + " 条，失败 " + finalFailed + " 条。";
-    
     var skipReasons = [];
     if (skipped > 0) skipReasons.push("分公司或网格为未知");
     if (skippedTime > 0) skipReasons.push("stat_date 大于昨日 23 时");
-    
-    if (skipReasons.length > 0) {
-      msg += "（注：已被跳过的记录原因包含 - " + skipReasons.join("，") + "）";
-    }
+    if (skipReasons.length > 0) msg += "（注：已被跳过的记录原因包含 - " + skipReasons.join("，") + "）";
 
-    return {
-      total: rows.length,
-      success: success,
-      skipped: skipped,
-      failed: finalFailed,
-      msg: msg,
-      errors: errors,
-      mode: (config[2] || target === "permission") ? "upsert" : (capacity && isAppend ? "append" : "replace")
-    };
+    return { total: rows.length, success: success, skipped: skipped, failed: finalFailed, msg: msg, errors: errors, mode: (config[2] || target === "permission") ? "upsert" : (capacity && isAppend ? "append" : "replace") };
   }
-
   // ========== 新增：导入日产能目标 (bb_progress) 支持全量/增量 ==========
   function importBbProgressDay() {
     admin();
@@ -746,31 +603,15 @@ function init() {
   
   try {
     if (!Object.prototype.hasOwnProperty.call(handlers, Params.funCode)) throw new Error("非法调用");
-    
-    // ========== 核心修改：精准鉴权与 Secret 分流 ==========
     var reqSecret = text(Params.secret);
-    
-    // 1. 如果传了 Secret 并且和配置的匹配，直接放行（供后台技术人员跑批）
     if (IMPORT_SECRET && reqSecret === IMPORT_SECRET) {
-      user = {
-        name: "系统技术直连", phone: "13800000000", role: "city", cityName: "中山市",
-        branchName: "", branchId: "", gridName: "", gridId: "", isSuperAdmin: true
-      };
-    } 
-    // 2. 如果在白名单里，放行（预留的扩展位置，目前为空）
-    else if (authWhiteList.indexOf(Params.funCode) !== -1) {
-      user = {
-        name: "白名单直连", phone: "13800000000", role: "city", cityName: "中山市",
-        branchName: "", branchId: "", gridName: "", gridId: "", isSuperAdmin: true
-      };
-    } 
-    // 3. 其余情况（前端页面调用），必须校验 Token
-    else {
+      user = { name: "系统技术直连", phone: "13800000000", role: "city", cityName: "中山市", branchName: "", branchId: "", gridName: "", gridId: "", isSuperAdmin: true };
+    } else if (authWhiteList.indexOf(Params.funCode) !== -1) {
+      user = { name: "白名单直连", phone: "13800000000", role: "city", cityName: "中山市", branchName: "", branchId: "", gridName: "", gridId: "", isSuperAdmin: true };
+    } else {
       user = authenticate();
     }
-    
-    admin(); // 校验是否为超管，Secret 和 白名单身份会被直接放行
-    
+    admin();
     var result = handlers[Params.funCode]();
     JsResult.result = JSON.stringify({result:{retCode:"0",retMsg:"成功",data:result}});
   } catch (e) {

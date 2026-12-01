@@ -28,7 +28,7 @@ export function staffOwnRows(data) {
 
 export function staffOwnTemplateCsv() {
   return templateCsv(columns, [
-    '分公司(必填,最长32字)',
+    importComment + '：分公司(必填,最长32字)',
     '网格(必填,最长32字)',
     '员工编号(必填,最长32字,唯一)',
     '员工姓名(必填,最长32字)',
