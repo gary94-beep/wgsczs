@@ -1,4 +1,4 @@
-const columns = ['name', 'phone', 'role', 'branch', 'grid', 'super_admin', 'enabled']
+const columns = ['name', 'phone', 'role', 'branch', 'grid', 'super_admin', 'enabled', 'updated_at']
 
 const roles = {
   '1': 'city', '2': 'branch', '3': 'grid',
@@ -32,7 +32,8 @@ export function permissionRows(data) {
       branch: row.branch,
       grid: row.grid,
       is_super_admin: row.super_admin,
-      enabled: row.enabled
+      enabled: row.enabled,
+      updated_at: row.updated_at
     }
 
     if (!record.name || !/^1\d{10}$/.test(record.phone) || ['city', 'branch', 'grid'].indexOf(record.role) < 0 ||

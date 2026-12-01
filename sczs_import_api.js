@@ -190,14 +190,14 @@ function init() {
             staff: ["staffCapacity", ["branch_company", "grid_name", "channel_code", "channel_name", "staff_no", "prod_period_type", "product_name", "capacity", "stat_date", "snapshot_time"]]
           })
       : {
-          channelInfo: ["channelInfo", ["chn_code", "chn_name", "branch", "grid_code", "grid", "star", "star_level", "monthly_kd_target"], ["chn_code"]],
+          channelInfo: ["channelInfo", ["chn_code", "chn_name", "branch", "grid_code", "grid", "star", "star_level", "type", "caretaker_code", "monthly_kd_target"], ["chn_code"]],
           terminal: ["terminal", ["staff_no", "staff_name", "agent", "branch", "grid", "chn_name"], ["staff_no"]],
           staff: ["staff", ["staff_no", "branch", "grid", "staff_name", "job", "team_type", "monthly_kd_target"], ["staff_no"]],
           staffBroadbandTarget: ["staffBroadbandTarget", ["type","name","branch","grid","business_hall","ngboss_id","monthly_kd_target"], ["ngboss_id"]],
           staffCategoryTarget: ["staffCategoryTarget", ["target_month","team_type","product_id","product_name","month_base_target","month_challenge_target"], ["target_month","team_type","product_id"]],
           areaContractor: ["areaContractor", ["branch","grid","chn_name","chn_code","monthly_kd_target","mon"], ["chn_code","mon"]],
           staffOwn: ["staffOwn", ["branch", "grid", "staff_no", "staff_name", "team"], ["staff_no"]],
-          permission: ["permission", ["name", "phone", "role", "branch", "grid", "super_admin", "enabled"]],
+          permission: ["permission", ["name", "phone", "role", "branch", "grid", "super_admin", "enabled", "updated_at"]],
           chnManager: ["chnManager", ["channel_code", "channel_name", "manager_no", "manager_name", "manager_type", "channel_type"], ["channel_code"]],
           selfTeam: ["selfTeam", ["staff_no", "branch_company", "grid_name", "staff_name", "team_type", "manager_name", "manager_no"], ["staff_no"]]
         };
@@ -263,6 +263,13 @@ function init() {
                 if (!r[required] || r[required].length > limits[required]) throw new Error("第" + (i + 1) + "行" + required + "缺失或过长");
               }
             }
+            // 渠道维度新增可选字段，校验长度但不要求填写
+            if (target === "channelInfo") {
+              var optionalLimits = {type:32, caretaker_code:32};
+              for (var optionalField in optionalLimits) {
+                if (r[optionalField] && r[optionalField].length > optionalLimits[optionalField]) throw new Error("第" + (i + 1) + "行" + optionalField + "过长");
+              }
+            }
             if (target === "staffBroadbandTarget" && (["营业员","终端驻店员"].indexOf(r.type) < 0 || r.business_hall.length > 64)) throw new Error("人员类型或营业厅名称无效");
             r.monthly_kd_target = importGoal(rows[i].monthly_kd_target, false);
             if (target === "areaContractor") r.mon = importMonth(r.mon, true);
@@ -272,6 +279,7 @@ function init() {
           if ((r.role !== "city" && !r.branch) || (r.role === "grid" && !r.grid) || (r.role === "city" && (r.branch || r.grid)) || (r.role === "branch" && r.grid)) throw new Error("权限组织范围无效");
           if (user && r.phone === user.phone && (r.is_super_admin !== "1" || r.enabled !== "1")) throw new Error("不能禁用或降级当前超级管理员");
           r.role = { city: 1, branch: 2, grid: 3 }[r.role]; r.super_admin = Number(r.is_super_admin); delete r.is_super_admin;
+          r.updated_at = text(r.updated_at) || now();
         } else if (!r.branch || !r.grid || (target === "channelInfo" ? !r.chn_code || !r.chn_name : !r.staff_no || !r.staff_name)) {
           // 注意：chnManager 和 selfTeam 走的是非产能分支，字段名没有 branch 等，这里为了防崩加个判断
           if (target !== "chnManager" && target !== "selfTeam") {
@@ -325,9 +333,9 @@ function init() {
         try {
           var existing = sql("SELECT id FROM " + tables.permission + " WHERE phone=#{phone} LIMIT 1", { phone: rec.phone }, true);
           if (existing && existing.length) {
-            sql("UPDATE " + tables.permission + " SET name=#{name}, role=#{role}, branch=#{branch}, grid=#{grid}, super_admin=#{super_admin}, enabled=#{enabled} WHERE phone=#{phone}", rec, false);
+            sql("UPDATE " + tables.permission + " SET name=#{name}, role=#{role}, branch=#{branch}, grid=#{grid}, super_admin=#{super_admin}, enabled=#{enabled}, updated_at=#{updated_at} WHERE phone=#{phone}", rec, false);
           } else {
-            sql("INSERT INTO " + tables.permission + " (name, phone, role, branch, grid, super_admin, enabled) VALUES (#{name}, #{phone}, #{role}, #{branch}, #{grid}, #{super_admin}, #{enabled})", rec, false);
+            sql("INSERT INTO " + tables.permission + " (name, phone, role, branch, grid, super_admin, enabled, updated_at) VALUES (#{name}, #{phone}, #{role}, #{branch}, #{grid}, #{super_admin}, #{enabled}, #{updated_at})", rec, false);
           }
           success++;
         } catch (e) { errors.push("第" + (k + 1) + "行写入失败：" + e.message); }
@@ -568,7 +576,8 @@ function init() {
       var r = rows[i], id = product(r.productId).productId, content = text(r.content);
       if (seen[id] || !content || content.length > 4000) throw new Error("话术产品重复或内容无效");
       seen[id] = true;
-      prepared.push({ product_id: id, content: content, updated_at: now(), updated_by: user ? user.phone : "system" });
+      var updatedAt = text(r.updated_at === undefined ? r.updatedAt : r.updated_at) || now();
+      prepared.push({ product_id: id, content: content, updated_at: updatedAt, updated_by: user ? user.phone : "system" });
     }
     for (i = 0; i < prepared.length; i++) { upsert(tables.scripts, ["product_id", "content", "updated_at", "updated_by"], prepared[i]); }
     return single ? { productId: prepared[0].product_id, content: prepared[0].content, updatedAt: prepared[0].updated_at, status: "maintained" } : { imported: prepared.length };

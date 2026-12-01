@@ -22,7 +22,7 @@ export function validateScriptImport(rows, products) {
     if (content.length > 4000) throw new Error(`第${i + 1}行话术内容超过4000字`)
     if (seen.has(productId)) throw new Error(`第${i + 1}行产品编号重复：${productId}`)
     seen.add(productId)
-    result.push({ productId, content })
+    result.push({ productId, content, updated_at: record.updated_at || '' })
   }
   if (!result.length) throw new Error('话术表无有效数据行')
   return result

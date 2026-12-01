@@ -1,7 +1,7 @@
 import { normalizeStar } from './helpers.js'
 import { importRecords, templateCsv, importComment, targetNumber, requiredText } from './monthlyTargets.js'
 
-const columns = ['id','chn_code','chn_name','branch','grid_code','grid','star','star_level','monthly_kd_target']
+const columns = ['id','chn_code','chn_name','branch','grid_code','grid','star','star_level','type','caretaker_code','monthly_kd_target']
 
 export function channelInfoRows(data) {
   const rows = importRecords(data, columns, ['chn_code','chn_name','branch','grid_code','grid','star','monthly_kd_target'])
@@ -10,6 +10,9 @@ export function channelInfoRows(data) {
   return rows.map(row => {
     for (const field of ['chn_code','chn_name','branch','grid']) {
       requiredText(row, field, field==='chn_name' ? 128 : 64)
+    }
+    for (const field of ['type','caretaker_code']) {
+      if (row[field] && row[field].length > 32) throw new Error(`第${row._line}行 ${field}不能超过32字`)
     }
     
     if (!row.star_level) row.star_level = normalizeStar(row.star)
@@ -37,6 +40,8 @@ export function channelInfoTemplateCsv() {
     '网格（必填）',
     '星级，如三星、四星、五星',
     '营业厅、三星+、非三星+；留空按star判断',
+    '类型（选填，最长32字）',
+    '代管人编码（选填，最长32字）',
     '宽带月目标；空白或无表示未配置，最多2位小数'
   ])
 }
