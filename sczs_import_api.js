@@ -294,13 +294,13 @@ function init() {
             staff: ["staffCapacity", ["branch_company", "grid_name", "channel_code", "channel_name", "staff_no", "prod_period_type", "product_name", "capacity", "stat_date", "snapshot_time"]]
           })
       : {
-          channelInfo: ["channelInfo", ["chn_code", "chn_name", "branch", "grid_code", "grid", "star", "star_level", "monthly_kd_target"]],
-          terminal: ["terminal", ["staff_no", "staff_name", "agent", "branch", "grid", "chn_name"]],
-          staff: ["staff", ["staff_no", "branch", "grid", "staff_name", "job", "team_type", "monthly_kd_target"]],
+          channelInfo: ["channelInfo", ["chn_code", "chn_name", "branch", "grid_code", "grid", "star", "star_level", "monthly_kd_target"], ["chn_code"]],
+          terminal: ["terminal", ["staff_no", "staff_name", "agent", "branch", "grid", "chn_name"], ["staff_no"]],
+          staff: ["staff", ["staff_no", "branch", "grid", "staff_name", "job", "team_type", "monthly_kd_target"], ["staff_no"]],
           staffBroadbandTarget: ["staffBroadbandTarget", ["type","name","branch","grid","business_hall","ngboss_id","monthly_kd_target"], ["ngboss_id"]],
           staffCategoryTarget: ["staffCategoryTarget", ["target_month","team_type","product_id","product_name","month_base_target","month_challenge_target"], ["target_month","team_type","product_id"]],
           areaContractor: ["areaContractor", ["branch","grid","chn_name","chn_code","monthly_kd_target","mon"], ["chn_code","mon"]],
-          staffOwn: ["staffOwn", ["branch", "grid", "staff_no", "staff_name", "team"]],
+          staffOwn: ["staffOwn", ["branch", "grid", "staff_no", "staff_name", "team"], ["staff_no"]],
           permission: ["permission", ["name", "phone", "role", "branch", "grid", "super_admin", "enabled"]]
         };
     var target = text(Params.target);
