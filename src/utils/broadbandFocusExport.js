@@ -1,3 +1,4 @@
+import {notifyUsageExport} from './usageTracking.js'
 import {ensureXlsx} from './imports/helpers.js'
 
 // Export all objects in the selected organization/category, independent of
@@ -51,5 +52,6 @@ export function createBroadbandFocusWorkbook(XLSX,model){
 export async function downloadBroadbandFocus(options){
   const [data]=await Promise.all([collectBroadbandFocus(options.queryApi,options.params,options.token),ensureXlsx()])
   const model=broadbandFocusModel(data,options)
-  window.XLSX.writeFile(createBroadbandFocusWorkbook(window.XLSX,model),model.filename,{compression:true})
+  await window.XLSX.writeFile(createBroadbandFocusWorkbook(window.XLSX,model),model.filename,{compression:true})
+  notifyUsageExport('宽带一号工程')
 }

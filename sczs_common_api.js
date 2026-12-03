@@ -193,9 +193,79 @@ function init() {
     function wgsc_test() {
     }
 
+    // 使用日志：所有已授权账号可记录，只有超级管理员可查询导出。
+    var usageTable = 'app_open_api_c001_wgsc_usage_log_1';
+    var usageModules = ['登录','工作台','数据导入','宽带一号工程','宽带攻坚调度','队伍盯控','产能速查','生产总览','校园生产管理','经典话术','低产预警'];
+    function usageSql(query, args, reading) {
+        var res = parseMaybeJson(CustomizeUtil.abilitySql(query, args || {}));
+        if (!res || typeof res !== 'object') throw new Error('日志数据库返回异常');
+        if (res.retCode !== undefined && String(res.retCode) !== '0') throw new Error('日志数据库执行失败');
+        if (res.code !== undefined && ['0','200'].indexOf(String(res.code)) < 0) throw new Error('日志数据库执行失败');
+        if (!reading) return res;
+        var data = parseMaybeJson(res.data);
+        if (!data || Object.prototype.toString.call(data.results) !== '[object Array]') throw new Error('日志数据库查询失败');
+        return data.results;
+    }
+    function usageUser() {
+        // authPhone来自上方token校验；绝不使用客户端提交的手机号、姓名、管理员标志。
+        var rows = usageSql('SELECT name,phone,role,branch,grid,super_admin FROM app_open_api_c003_wgsc_permission_1 WHERE phone=#{phone} AND enabled=1 ORDER BY id DESC LIMIT 1', {phone:authPhone}, true);
+        if (!rows.length) throw new Error('当前账号无使用权限');
+        return rows[0];
+    }
+    function wgsc_recordUsage() {
+        var user = usageUser(), events = parseMaybeJson(Params.events);
+        if (Object.prototype.toString.call(events) !== '[object Array]' || !events.length || events.length > 20) throw new Error('日志事件须为1至20条');
+        var parts = [], args = {phone:authPhone,name:String(user.name || '')};
+        for (var i=0;i<events.length;i++) {
+            var event = events[i] || {}, action = String(event.action_type || ''), moduleName = String(event.module_name || '');
+            if (['登录','打开应用','进入模块','导出'].indexOf(action) < 0 || usageModules.indexOf(moduleName) < 0) throw new Error('日志操作类型或模块无效');
+            if ((action === '登录' && moduleName !== '登录') || (action === '打开应用' && moduleName !== '工作台')) throw new Error('日志操作与模块不匹配');
+            args['a'+i]=action;args['m'+i]=moduleName;
+            parts.push('(#{phone},#{name},#{a'+i+'},#{m'+i+'},DATE_ADD(UTC_TIMESTAMP(),INTERVAL 8 HOUR))');
+        }
+        // id沿用平台自增主键，避免MAX(id)+1的并发冲突。
+        usageSql('INSERT INTO '+usageTable+' (user_phone,user_name,action_type,module_name,action_time) VALUES '+parts.join(','),args,false);
+        JsResult.result=createRes('0','成功',{recorded:events.length});
+    }
+    function usageDate(value) {
+        var s=String(value || ''),m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) throw new Error('请填写有效日期');
+        var time=Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]));
+        if (new Date(time).toISOString().slice(0,10)!==s || Number(m[1])<2000 || Number(m[1])>2100) throw new Error('日期无效');
+        return {text:s,time:time};
+    }
+    function usageId(value) {
+        if (!/^\d+$/.test(String(value)) || Number(value)>2147483647) throw new Error('日志分页参数无效');
+        return Number(value);
+    }
+    function wgsc_exportUsageLogs() {
+        var user=usageUser();
+        if (Number(user.super_admin)!==1) throw new Error('仅超级管理员可导出使用日志');
+        var start=usageDate(Params.startDate),end=usageDate(Params.endDate);
+        if (end.time<start.time || end.time-start.time>365*86400000) throw new Error('开始日期须不晚于结束日期，单次最多查询366天');
+        var phone=String(Params.filterPhone || '').trim();
+        if (phone && !/^1\d{10}$/.test(phone)) throw new Error('手机号格式无效');
+        var cursor=usageId(Params.cursor===undefined?0:Params.cursor),args={start:start.text+' 00:00:00',end:new Date(end.time+86400000).toISOString().slice(0,10)+' 00:00:00'};
+        var where=' WHERE action_time>=#{start} AND action_time<#{end}';
+        if (phone) {where+=' AND user_phone=#{filterPhone}';args.filterPhone=phone;}
+        var snapshot;
+        if (Params.snapshot===undefined || Params.snapshot===null || Params.snapshot==='') {
+            var max=usageSql('SELECT COALESCE(MAX(id),0) AS max_id FROM '+usageTable+where,args,true);
+            snapshot=usageId(max[0] ? max[0].max_id : 0);
+        } else snapshot=usageId(Params.snapshot);
+        if (cursor>snapshot) throw new Error('日志分页游标无效');
+        args.snapshot=snapshot;where+=' AND id<=#{snapshot}';
+        var count=usageSql('SELECT COUNT(*) AS total FROM '+usageTable+where,args,true),total=Number(count[0] ? count[0].total : 0);
+        if (!isFinite(total) || total<0 || total>100000) throw new Error('日志超过10万条，请缩小日期或账号范围');
+        args.cursor=cursor;
+        var rows=usageSql("SELECT id,user_phone,user_name,action_type,module_name,DATE_FORMAT(action_time,'%Y-%m-%d %H:%i:%s') AS action_time FROM "+usageTable+where+' AND id>#{cursor} ORDER BY id ASC LIMIT 501',args,true);
+        var more=rows.length>500;if(more)rows=rows.slice(0,500);
+        JsResult.result=createRes('0','成功',{rows:rows,total:total,snapshot:snapshot,nextCursor:rows.length?Number(rows[rows.length-1].id):cursor,hasMore:more});
+    }
+
     // 动态安全分发
     try {
-        var handlers = { wgsc_fetchPermission: wgsc_fetchPermission, wgsc_getMobileByToken: wgsc_getMobileByToken };
+        var handlers = { wgsc_fetchPermission: wgsc_fetchPermission, wgsc_getMobileByToken: wgsc_getMobileByToken, wgsc_recordUsage: wgsc_recordUsage, wgsc_exportUsageLogs: wgsc_exportUsageLogs };
         if (!Object.prototype.hasOwnProperty.call(handlers, Params.funCode)) throw new Error('非法调用');
         handlers[Params.funCode]();
     } catch (e) {

@@ -117,6 +117,7 @@
             </template>
           </template>
         </section>
+        <UsageLogExport :permission="user" :token="token" />
       </template>
       <template v-else-if="stage === 'overview'">
         <div class="overview-module-top"><header class="overview-module-heading"><div class="overview-module-row"><h2>生产总览</h2><div class="overview-module-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ scopeName }}</span><span>{{ overviewPeriod==='day'?'日数据截至':'月数据截至' }} {{ overviewPeriod==='day'?dailyLabel(dashboard):dashboard.statDate||'暂无' }}</span><em v-if="isMock">示意数据</em></div><button type="button" class="overview-module-refresh" :disabled="loading" @click="refreshDashboard" aria-label="刷新生产总览">↻<small>刷新</small></button></div></header></div>
@@ -387,6 +388,9 @@ import channelWarningIcon from './assets/ui-icons/store.svg'
 import CapacitySearch from './components/CapacitySearch.vue'
 import {clearTeamControlCache} from './utils/teamControlCache.js'
 import TeamControl from './components/TeamControl.vue'
+import UsageLogExport from './components/UsageLogExport.vue'
+import {createUsageTracker,notifyUsageExport} from './utils/usageTracking.js'
+import {recordUsageEvents} from './api/usageLogs.js'
 import teamUsersIcon from './assets/ui-icons/users-round.svg'
 import { buildCapacityMetric } from './utils/capacityMetrics.js'
 import { parseCsv, parseExcelFile, normalizeCapacityRows, downloadCsv, ensureXlsx } from './utils/imports/helpers.js'
@@ -440,6 +444,20 @@ let codeTimer
 const agreedToTerms = ref(false)
 const user = reactive({ name: '', phone: '', role: '', branchId: '', branchName: '', gridId: '', gridName: '', cityName: '', isSuperAdmin: false })
 const dashboard = reactive({ organization: { cityName: '', branches: [], grids: [] }, statDate: '', missingCapacityIsZero: false, dailyStatDate: undefined, dailyStatHour: '', products: [], targets: [], rows: [], dailyRows: [], salesScripts: [] })
+const usageTracker=createUsageTracker(recordUsageEvents,{onError:()=>{}})
+const usageModules={workbench:'工作台',imports:'数据导入',overview:'生产总览',branches:'生产总览',grids:'生产总览',alerts:'低产预警',monitor:'低产预警',warnings:'队伍盯控',search:'产能速查',rollout:'宽带攻坚调度',broadband:'宽带一号工程',campus:'校园生产管理',scripts:'经典话术'}
+let lastUsageModule=''
+watch([page,stage],()=>{
+ if(page.value!=='dashboard'){lastUsageModule='';return}
+ const moduleName=usageModules[stage.value]
+ if(moduleName && moduleName!==lastUsageModule){lastUsageModule=moduleName;usageTracker.record('进入模块',moduleName)}
+},{flush:'post'})
+function onUsageExport(event){
+ if(page.value!=='dashboard')return
+ usageTracker.record('导出',event.detail?.moduleName||usageModules[stage.value]||'工作台')
+}
+onMounted(()=>window.addEventListener('wgsc-usage-export',onUsageExport))
+onUnmounted(()=>{window.removeEventListener('wgsc-usage-export',onUsageExport);usageTracker.reset()})
 const selectedProductId = ref('')
 const selectedBranchId = ref('')
 const selectedGridId = ref('')
@@ -536,6 +554,7 @@ function handleDownloadTemplate(item) {
   try {
     const [filename, csvContent] = getter()
     downloadCsv(csvContent, filename)
+    notifyUsageExport('数据导入')
   } catch (err) {
     showToast(err.message || '模板下载失败', 'error')
   }
@@ -807,7 +826,8 @@ async function exportAlerts() {
     const model = buildAlertExport({ data: dashboard, result: alertResult.value, product: alertSnapshot.value.product, filters: alertSnapshot.value, demo: isMock })
     await ensureXlsx()
     if (sequence !== alertSequence || sessionToken !== token.value || page.value === 'login') throw new Error('筛选或登录状态已变化，请重新导出')
-    window.XLSX.writeFile(createAlertWorkbook(window.XLSX, model), model.filename, { compression: true })
+    await window.XLSX.writeFile(createAlertWorkbook(window.XLSX, model), model.filename, { compression: true })
+    notifyUsageExport('低产预警')
     showToast(`已导出 ${model.rows.length - 1} 条预警`, 'success')
   } catch (error) { showToast(error.message || '导出失败', 'error') }
   finally { exportBusy.value = false }
@@ -828,7 +848,7 @@ async function restoreSavedSession() {
    else identity={token:candidate.token,mobile:(await getMobileByToken(candidate.token)).mobile}
   }else return
   if(attempt!==sessionVersion)throw cancelledSession()
-  await completeLogin(identity,attempt)
+  await completeLogin(identity,attempt,{login:Boolean(callbackToken||wechatCode)})
  }catch(error){
   if(error.cancelled || attempt!==sessionVersion)return
   token.value='';page.value='login'
@@ -837,6 +857,8 @@ async function restoreSavedSession() {
  }finally{sessionChecking.value=false}
 }
 function resetLocalSession(clearStored=true) {
+ void usageTracker.flush()
+ usageTracker.reset();lastUsageModule=''
  clearTeamControlCache()
  sessionVersion++;if(clearStored)sessionStore.clear();sessionChecking.value=false;token.value='';page.value='login';stage.value='workbench'
  loginPhone.value='';loginCode.value='';agreedToTerms.value=false;clearInterval(codeTimer);codeCountdown.value=0
@@ -889,13 +911,16 @@ async function handleLogin() {
     await completeLogin(identity)
   } catch (error) { if(error.cancelled)return;token.value = ''; authFeedback.value = error.message || '登录失败'; showToast(authFeedback.value, 'error') } finally { loading.value = false }
 }
-async function completeLogin(identity,attempt=++sessionVersion) {
+async function completeLogin(identity,attempt=++sessionVersion,usage={login:true}) {
   if (!/^1\d{10}$/.test(identity.mobile) || !identity.token) throw new Error('认证未返回有效手机号或token')
   token.value = identity.token
   const permission = await fetchPermission(identity.mobile, identity.token)
   if(attempt!==sessionVersion)throw cancelledSession()
   if (!permission || !['city', 'branch', 'grid'].includes(permission.role) || (permission.role !== 'city' && !permission.branchId) || (permission.role === 'grid' && !permission.gridId)) throw Object.assign(new Error('该手机号暂无查看权限'),{code:'SESSION_PERMISSION'})
   Object.assign(user, { isSuperAdmin: false }, permission)
+  usageTracker.start({token:identity.token,user,login:usage.login})
+  // Flush independently so a slow business dashboard cannot hide an authenticated login.
+  void usageTracker.flush()
   await loadDashboard()
   if(attempt!==sessionVersion)throw cancelledSession()
   sessionStore.save(identity)

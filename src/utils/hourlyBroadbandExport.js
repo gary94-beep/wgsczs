@@ -1,3 +1,4 @@
+import {notifyUsageExport} from './usageTracking.js'
 import {hourlyFormat,hourlyPercent,hourlyNumber,hourlyBelowCity} from './hourlyBroadbandDisplay.js'
 import {ensureXlsx} from './imports/helpers.js'
 export function hourlyReport(data){
@@ -27,5 +28,6 @@ export async function exportHourlyBroadband(data,demo){
     X.utils.book_append_sheet(wb,sheet,name)
   }
   X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['范围',data.scope.grid||data.scope.branch||'全市'],['截止',data.asOf.label],['口径','hour；product_name=手宽新增；capacity为当天截至该小时累计手宽归档量'],['目标','读取对应区域day_target，不平均分配，不合并父子层级'],['关注规则','全市同类日目标完成率从低到高；A类2个、B类3个、C类4个；同率按名称排序；缺目标不排名']]),'口径说明')
-  X.writeFile(wb,`宽带攻坚调度_${data.scope.grid||data.scope.branch||'全市'}_${data.asOf.key}.xlsx`,{compression:true})
+  await X.writeFile(wb,`宽带攻坚调度_${data.scope.grid||data.scope.branch||'全市'}_${data.asOf.key}.xlsx`,{compression:true})
+  notifyUsageExport('宽带攻坚调度')
 }

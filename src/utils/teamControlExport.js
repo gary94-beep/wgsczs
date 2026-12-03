@@ -1,3 +1,4 @@
+import {notifyUsageExport} from './usageTracking.js'
 import { ensureXlsx } from './imports/helpers.js'
 
 const teamNames = {own:'网格经理',people:'行随销',halls:'营业厅',stars:'3星+渠道',tail:'末梢渠道'}
@@ -35,5 +36,6 @@ export async function downloadTeamWorkbook(options){
   if(typeof fetchTeamControl!=='function')throw new Error('导出接口未配置')
   const [data]=await Promise.all([fetchTeamControl({...options.params,metricMode:'both',exportMode:'1',managerCode:''},options.token),ensureXlsx()])
   const model=teamExportModel(data,options)
-  window.XLSX.writeFile(createTeamWorkbook(window.XLSX,model),model.filename,{compression:true})
+  await window.XLSX.writeFile(createTeamWorkbook(window.XLSX,model),model.filename,{compression:true})
+  notifyUsageExport('队伍盯控')
 }

@@ -39,6 +39,7 @@
 </template>
 
 <script setup>
+import {notifyUsageExport} from '../utils/usageTracking.js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { fetchCampusAnalysis } from '../api/campus.js'
 import { loadExternalScript } from '../api/client.js'
@@ -100,7 +101,8 @@ async function exportData(mode) {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(metadata), '导出范围')
     const date = new Date().toLocaleDateString('sv-SE')
     const filename = `校园生产分析_${selected}_${mode}_${date}${demo.value ? '_模拟' : ''}.xlsx`.replace(/[\\/:*?"<>|]/g, '_')
-    XLSX.writeFile(workbook, filename, { compression: true })
+    await XLSX.writeFile(workbook, filename, { compression: true })
+    notifyUsageExport('校园生产管理')
     exportMessage.value = '导出成功'; showExport.value = false
   } catch (e) { exportError.value = true; exportMessage.value = e.message || '导出失败' }
   finally { exporting.value = false }
