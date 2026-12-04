@@ -10,7 +10,7 @@ export function teamExportModel(data, {params, productName, scope, demo}) {
     if(params.branchId && row.branchId!==params.branchId || params.gridId && row.gridId!==params.gridId || params.team && row.team!==params.team) throw new Error('导出结果超出当前筛选范围')
     const m=row.metric||{}
     if(m.productId!==params.productId || m[filter]!==true) throw new Error('导出产品或盯控类型与筛选不一致')
-    return [data.statDate,demo?'模拟数据':'系统数据',filter==='low'?'低产':'异动',row.branchId,String(row.gridId||'').split('::').slice(1).join('::'),teamNames[row.team]||row.team,row.name,row.role==='商企经理1'?'商企经理':row.role,
+    return [row.statDate??m.statDate??data.statDate,demo?'模拟数据':'系统数据',filter==='low'?'低产':'异动',row.branchId,String(row.gridId||'').split('::').slice(1).join('::'),teamNames[row.team]||row.team,row.name,row.role==='商企经理1'?'商企经理':row.role,
       String(row.code||'').startsWith('tail:')?'':String(row.code||''),productName,numeric(m.month),numeric(m.previous),m.unit,numeric(m.monthAverage),numeric(m.previousAverage),numeric(m.changeValue),numeric(m.changeRate)===null?null:m.changeRate/100,'未登记','']
   })]
   return {filename:`队伍盯控_${scope}_${productName}_${data.statDate}.xlsx`.replace(/[\\/:*?"<>|]/g,'_'),low:rows(data.low,'low'),change:rows(data.change,'change'),notes:[['筛选项','取值'],['月数据截止日',data.statDate],['组织范围',scope],['队伍',teamNames[params.team]||'五类队伍'],['产品',productName],['岗位',params.role||'全部岗位'],['关键词',params.query||''],['低产标准',`本月累计≤${data.criteria.threshold}，包含零产`],['异动标准',`较上月日均下降率≥${data.criteria.declineRate}%，且减少≥${data.criteria.declineValue}单位/日`],['低产记录数',data.low.length],['异动记录数',data.change.length],['口径说明','低产与异动可重叠；导出当前筛选条件下全部命中对象，不限屏幕当前页；工号/渠道无记录按0'],['跟进信息','未登记表示无系统跟进记录。Excel中的跟进填写不会自动回写数据库']]}

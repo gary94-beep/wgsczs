@@ -7,11 +7,13 @@
     <header v-if="view !== 'overview'" class="bb-hero"><button type="button" class="bb-back" aria-label="返回上一级" @click="back">‹</button><div><h2>{{ activeCategory?.name }}</h2></div><span v-if="data?.demo" class="bb-demo">演示数据</span></header>
 
 
-    <header v-if="view === 'overview'" class="bb-board-header"><h2>队伍看板</h2><div class="bb-board-meta"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/></svg>{{ scopeLabel }}</strong><span>月数据截至 {{ data?.statDate || statDate || '—' }}</span><em v-if="data?.demo">示意数据</em></div><button type="button" class="bb-board-refresh" :disabled="busy" @click="load(false)" aria-label="刷新宽带一号工程专项">↻<small>刷新</small></button></header>
+    <header v-if="view === 'overview'" class="bb-board-header"><h2>队伍看板</h2><div class="bb-board-meta"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/></svg>{{ scopeLabel }}</strong><span>月数据截至 {{ data?.dateLabel || data?.statDate || '—' }}</span><em v-if="data?.demo">示意数据</em></div><button type="button" class="bb-board-refresh" :disabled="busy" @click="load(false)" aria-label="刷新宽带一号工程专项">↻<small>刷新</small></button></header>
 
 
-    <div v-else class="bb-scope"><strong>{{ scopeLabel }}</strong><span>截至 {{ data?.statDate || statDate || '—' }}</span></div>
+    <div v-else class="bb-scope"><strong>{{ scopeLabel }}</strong><span>截至 {{ data?.dateLabel || data?.statDate || '—' }}</span></div>
 
+
+    <p v-if="view === 'overview'" class="bb-warning" role="note"><strong>数据提醒：</strong>月初受 PAAS 系统数据延迟影响，月产能数据可能延迟更新，待源数据同步完成后将恢复正常，请以页面显示的截止时间为准。</p>
 
     <div class="bb-filters">
 
@@ -28,7 +30,7 @@
     </div>
 
 
-    <div v-if="clock" class="bb-time"><strong>本月时序 <b>{{ percent(clock.timeProgress) }}</b></strong><span>已过 {{ clock.elapsedDays }}/{{ clock.daysInMonth }} 天</span><div v-if="view === 'overview'" class="bb-clock-progress"><i :style="{width:fill(clock.timeProgress)}"></i></div></div>
+    <div v-if="clock && !data?.mixedDates" class="bb-time"><strong>本月时序 <b>{{ percent(clock.timeProgress) }}</b></strong><span>已过 {{ clock.elapsedDays }}/{{ clock.daysInMonth }} 天</span><div v-if="view === 'overview'" class="bb-clock-progress"><i :style="{width:fill(clock.timeProgress)}"></i></div></div>
 
 
     <div v-if="error" class="bb-error" role="alert"><span>{{ error }}</span><button type="button" @click="load(false)">重试</button></div>
@@ -49,7 +51,7 @@
       <div class="bb-category-grid">
 
 
-        <button v-for="c in data?.categories || []" :key="c.id" type="button" class="bb-category" :class="tone(c.stats)" :disabled="busy" @click="openCategory(c.id)">
+        <button v-for="c in data?.categories || []" :key="c.id" type="button" class="bb-category" :class="rateTone(c.stats,(c.clock||clock)?.timeProgress)" :disabled="busy" @click="openCategory(c.id)">
 
 
           <span class="bb-category-icon" aria-hidden="true"><svg viewBox="0 0 32 32">
@@ -79,13 +81,13 @@
           <strong class="bb-main-rate" :aria-label="`月目标完成率${percent(c.stats.completionRate)}`">{{ percent(c.stats.completionRate) }}</strong>
 
 
-          <div class="bb-progress" :title="`本月时序${percent(clock?.timeProgress)}`"><i :style="{width: fill(c.stats.completionRate)}"></i><b :style="{left: fill(clock?.timeProgress)}" title="当前时序"></b></div>
+          <div class="bb-progress" :title="`本月时序${percent((c.clock||clock)?.timeProgress)}`"><i :style="{width: fill(c.stats.completionRate)}"></i><b :style="{left: fill((c.clock||clock)?.timeProgress)}" title="当前时序"></b></div>
 
 
           <footer class="bb-row-stats"><span>规模 <b>{{ c.stats.totalCount }}</b>{{ c.unit }}</span><span>时序达标 <b>{{ c.stats.reachedCount }}/{{ c.stats.evaluatedCount }}</b></span><span class="bb-stat-zero">零产 <b>{{ c.stats.zeroCount }}</b></span><span class="bb-stat-low">低产 <b>{{ c.stats.lowCount ?? '—' }}</b></span></footer>
 
 
-          <small v-if="c.stats.missingDataCount || c.stats.missingTargetCount" class="bb-incomplete">异常产能 {{ c.stats.missingDataCount }} · 缺目标 {{ c.stats.missingTargetCount }}</small>
+          <small v-if="data?.mixedDates" class="bb-incomplete">截至 {{ c.statDate }} · 时序 {{ percent(c.clock?.timeProgress) }}</small><small v-if="c.stats.missingDataCount || c.stats.missingTargetCount" class="bb-incomplete">异常产能 {{ c.stats.missingDataCount }} · 缺目标 {{ c.stats.missingTargetCount }}</small>
 
 
         </button>
@@ -373,7 +375,7 @@ const exporting=ref(false),exportError=ref('')
 async function exportFocus(){
  if(exporting.value || !categoryId.value)return
  exporting.value=true;exportError.value=''
- const params={phone:props.permission.phone,statDate:data.value?.statDate||props.statDate||'',branch:filters.branch,grid:filters.grid,categoryId:categoryId.value}
+ const params={phone:props.permission.phone,sourceStatDate:data.value?.statDate||'',branch:filters.branch,grid:filters.grid,categoryId:categoryId.value}
  try{await downloadBroadbandFocus({queryApi:fetchBroadbandDetails,params,token:props.token,category:activeCategory.value,scope:scopeLabel.value})}
  catch(e){exportError.value=e.message||'全部对象导出失败，请重试'}
  finally{exporting.value=false}
@@ -492,7 +494,7 @@ async function load(append=false,keepContent=false) {
  if(!append) {if(!keepContent){data.value=null;detailRows.value=[]}page.value=1}
 
 
- const params={phone:props.permission.phone,statDate:props.statDate||'',branch:filters.branch,grid:filters.grid,categoryId:categoryId.value,status:status.value,tier:tier.value,query:query.value,page:page.value,pageSize:20,level:!filters.branch&&props.permission.role==='city'?'branch':'grid'}
+ const params={phone:props.permission.phone,branch:filters.branch,grid:filters.grid,categoryId:categoryId.value,status:status.value,tier:tier.value,query:query.value,page:page.value,pageSize:20,level:!filters.branch&&props.permission.role==='city'?'branch':'grid'}
 
 
  try {const response=await (view.value==='overview'?fetchBroadbandOverview:view.value==='regions'?fetchBroadbandRegions:fetchBroadbandDetails)(params,props.token);if(id!==sequence)return;data.value=response;if(view.value==='details')detailRows.value=append?[...detailRows.value,...response.rows]:response.rows}

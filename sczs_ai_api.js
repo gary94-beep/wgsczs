@@ -92,15 +92,7 @@ function init() {
     if (["city", "branch", "grid"].indexOf(scopeType) < 0) throw new Error("scopeType 无效");
     if (scopeType !== "city" && !scopeId) throw new Error("scopeType 非 city 时必须传 scopeId");
 
-    if (!statDate) {
-      var latestRows = sql("SELECT MAX(stat_date) AS d FROM " + tables.region, {}, true);
-      if (!latestRows || !latestRows[0] || !latestRows[0].d) throw new Error("产能表无数据");
-      statDate = date(latestRows[0].d);
-    } else {
-      statDate = date(statDate);
-    }
-
-    var regionArgs = { cutoff: statDate };
+    var regionArgs = {};
     var scopeCond = "";
     if (scopeType === "branch") {
       scopeCond = " AND branch_company=#{scopeId}";
@@ -141,21 +133,50 @@ function init() {
     function dailyBatchSql(column) {
       return dailyDateSql(column) + "=#{dailyDateKey} AND (" + dailyHourSql(column) + ")=#{dailyHourKey}";
     }
-    var dailyLatest = sql("SELECT MAX(" + dailyDateSql("stat_date") + ") AS d FROM " + tables.dailyRegion +
-      " WHERE 1=1" + regionLevelCond, regionArgs, true);
+    // Resolve dates with exactly the same scope, roster and production-type filters as capacity.
+    var isRegion = channelType === "全部类型";
+    var isChannel = channelType === "三星+渠道" || channelType === "营业厅";
+    var monthlyTable = isRegion ? tables.region : isChannel ? tables.channel : tables.staffCapacity;
+    var dailyTable = isRegion ? tables.dailyRegion : isChannel ? tables.dailyChannel : tables.dailyStaff;
+    var capacityJoin = "", capacityCond = regionLevelCond + excludedGridSql("grid_name");
+    var capacityAlias = isRegion ? "" : "c.";
+    if (!isRegion) {
+      capacityCond = scopeCond.replace(/branch_company/g, "c.branch_company").replace(/grid_name/g, "c.grid_name") + excludedGridSql("c.grid_name");
+      if (isChannel) {
+        regionArgs.channelLevel = channelType === "营业厅" ? "营业厅" : "三星+";
+        capacityJoin = " INNER JOIN (SELECT d.* FROM " + tables.channelInfo + " d JOIN (SELECT chn_code,MAX(id) AS latest_id FROM " + tables.channelInfo + " GROUP BY chn_code) newest ON d.id=newest.latest_id) ci ON c.channel_code=ci.chn_code AND c.branch_company=ci.branch AND c.grid_name=ci.grid";
+        capacityCond += " AND ci.star_level=#{channelLevel}";
+      } else {
+        var rosterTable = channelType === "末梢渠道" ? tables.terminal : tables.staff;
+        capacityJoin = " INNER JOIN (SELECT d.* FROM " + rosterTable + " d JOIN (SELECT staff_no,MAX(id) AS latest_id FROM " + rosterTable + " GROUP BY staff_no) newest ON d.id=newest.latest_id) st ON c.staff_no=st.staff_no AND c.branch_company=st.branch AND c.grid_name=st.grid";
+      }
+    }
+    var monthlyFrom = monthlyTable + (isRegion ? "" : " c") + capacityJoin;
+    var dailyFrom = dailyTable + (isRegion ? "" : " c") + capacityJoin;
+    if (isRegion && statDate) statDate = date(statDate);
+    else {
+      var latestRows = sql("SELECT MAX(" + dailyDateSql(capacityAlias + "stat_date") + ") AS d FROM " + monthlyFrom +
+        " WHERE " + capacityAlias + "prod_period_type='mon'" + capacityCond, regionArgs, true);
+      statDate = latestRows[0] && latestRows[0].d ? date(latestRows[0].d) : null;
+    }
+    regionArgs.cutoff = statDate;
+    regionArgs.monthDateKey = statDate ? statDate.replace(/-/g, "") : "";
+    var dailyLatest = sql("SELECT MAX(" + dailyDateSql(capacityAlias + "stat_date") + ") AS d FROM " + dailyFrom +
+      " WHERE 1=1" + capacityCond, regionArgs, true);
     var dailyStatDate = dailyLatest[0] && dailyLatest[0].d ? date(dailyLatest[0].d) : null;
     var dailyBatchArgs = JSON.parse(JSON.stringify(regionArgs));
     dailyBatchArgs.dailyDateKey = dailyStatDate ? dailyStatDate.replace(/-/g, "") : "";
-    var dailyHours = dailyStatDate ? sql("SELECT MAX(" + dailyHourSql("stat_date") + ") AS h FROM " + tables.dailyRegion +
-      " WHERE " + dailyDateSql("stat_date") + "=#{dailyDateKey}" + regionLevelCond, dailyBatchArgs, true) : [];
+    var dailyHours = dailyStatDate ? sql("SELECT MAX(" + dailyHourSql(capacityAlias + "stat_date") + ") AS h FROM " + dailyFrom +
+      " WHERE " + dailyDateSql(capacityAlias + "stat_date") + "=#{dailyDateKey}" + capacityCond, dailyBatchArgs, true) : [];
     var dailyStatHour = dailyHours[0] && text(dailyHours[0].h) !== "" ? text(dailyHours[0].h) : null;
     dailyBatchArgs.dailyHourKey = dailyStatHour === null ? "" : dailyStatHour;
-    var dailyTable = channelType === "全部类型" ? tables.dailyRegion :
-      (channelType === "三星+渠道" || channelType === "营业厅" ? tables.dailyChannel : tables.dailyStaff);
     var dailyHasData = false;
     
     function readCapacity(query, args, oldTable) {
-      var legacy = sql(query, args, true), result = [];
+      var monthQuery = query.replace(/(c\.)?stat_date=#\{cutoff\}/, function (_, alias) {
+        return dailyDateSql((alias || "") + "stat_date") + "=#{monthDateKey}";
+      });
+      var legacy = statDate ? sql(monthQuery, args, true) : [], result = [];
       for (var li = 0; li < legacy.length; li++) {
         if (["mon", "week", "last_mon"].indexOf(legacy[li].prod_period_type) >= 0) result.push(legacy[li]);
       }
@@ -177,33 +198,13 @@ function init() {
       return result;
     }
     
-    if (channelType === "全部类型") {
-      var rows = readCapacity("SELECT product_name, prod_period_type, SUM(capacity) AS total FROM " + tables.region + " WHERE stat_date=#{cutoff}" + regionLevelCond + excludedGridSql("grid_name") + " GROUP BY product_name, prod_period_type", regionArgs, tables.region);
-      for (var i = 0; i < rows.length; i++) addCap(rows[i].product_name, rows[i].prod_period_type, rows[i].total);
-
-    } else if (channelType === "三星+渠道" || channelType === "营业厅") {
-      var cArgs = JSON.parse(JSON.stringify(regionArgs));
-      cArgs.channelLevel = channelType === "营业厅" ? "营业厅" : "三星+";
-      var cCond = scopeCond.replace(/branch_company/g, "c.branch_company").replace(/grid_name/g, "c.grid_name");
-      var rows = readCapacity("SELECT c.product_name, c.prod_period_type, SUM(c.capacity) AS total FROM " + tables.channel + " c INNER JOIN " + "(SELECT d.* FROM " + tables.channelInfo + " d JOIN (SELECT chn_code,MAX(id) AS latest_id FROM " + tables.channelInfo + " GROUP BY chn_code) newest ON d.id=newest.latest_id) ci ON c.channel_code = ci.chn_code AND c.branch_company=ci.branch AND c.grid_name=ci.grid WHERE c.stat_date=#{cutoff} AND ci.star_level = #{channelLevel}" + cCond + excludedGridSql("c.grid_name") + " GROUP BY c.product_name, c.prod_period_type", cArgs, tables.channel);
-      for (var i = 0; i < rows.length; i++) addCap(rows[i].product_name, rows[i].prod_period_type, rows[i].total);
-
-    } else if (channelType === "末梢渠道") {
-      var sArgs = JSON.parse(JSON.stringify(regionArgs));
-      var sCond = scopeCond.replace(/branch_company/g, "c.branch_company").replace(/grid_name/g, "c.grid_name");
-      var rows = readCapacity("SELECT c.product_name, c.prod_period_type, SUM(c.capacity) AS total FROM " + tables.staffCapacity + " c INNER JOIN " + "(SELECT d.* FROM " + tables.terminal + " d JOIN (SELECT staff_no,MAX(id) AS latest_id FROM " + tables.terminal + " GROUP BY staff_no) newest ON d.id=newest.latest_id) t ON c.staff_no = t.staff_no AND c.branch_company=t.branch AND c.grid_name=t.grid WHERE c.stat_date=#{cutoff}" + sCond + excludedGridSql("c.grid_name") + " GROUP BY c.product_name, c.prod_period_type", sArgs, tables.staffCapacity);
-      for (var i = 0; i < rows.length; i++) addCap(rows[i].product_name, rows[i].prod_period_type, rows[i].total);
-
-    } else if (channelType === "直销队伍") {
-      var stArgs = JSON.parse(JSON.stringify(regionArgs));
-      var stCond = scopeCond.replace(/branch_company/g, "c.branch_company").replace(/grid_name/g, "c.grid_name");
-      var rows = readCapacity("SELECT c.product_name, c.prod_period_type, SUM(c.capacity) AS total FROM " + tables.staffCapacity + " c INNER JOIN " + "(SELECT d.* FROM " + tables.staff + " d JOIN (SELECT staff_no,MAX(id) AS latest_id FROM " + tables.staff + " GROUP BY staff_no) newest ON d.id=newest.latest_id) st ON c.staff_no = st.staff_no AND c.branch_company=st.branch AND c.grid_name=st.grid WHERE c.stat_date=#{cutoff}" + stCond + excludedGridSql("c.grid_name") + " GROUP BY c.product_name, c.prod_period_type", stArgs, tables.staffCapacity);
-      for (var i = 0; i < rows.length; i++) addCap(rows[i].product_name, rows[i].prod_period_type, rows[i].total);
-    }
+    var rows = readCapacity("SELECT " + capacityAlias + "product_name, " + capacityAlias + "prod_period_type, SUM(" + capacityAlias + "capacity) AS total FROM " + monthlyFrom +
+      " WHERE " + capacityAlias + "stat_date=#{cutoff}" + capacityCond + " GROUP BY " + capacityAlias + "product_name, " + capacityAlias + "prod_period_type", regionArgs, monthlyTable);
+    for (var i = 0; i < rows.length; i++) addCap(rows[i].product_name, rows[i].prod_period_type, rows[i].total);
 
     var targetMap = {};
     if (channelType === "全部类型") {
-      var targetArgs = { month: statDate.slice(0, 7), monthSlash: statDate.slice(0, 7).replace("-", "/") }, targetScope = "";
+      var targetArgs = {}, targetScope = "";
       if (scopeType === "branch") { targetArgs.branch = scopeId; targetScope = " AND branch=#{branch}"; }
       if (scopeType === "grid") { var targetParts = scopeId.split("::"); targetArgs.branch = targetParts[0]; targetArgs.grid = targetParts[1]; targetScope = " AND branch=#{branch} AND grid=#{grid}"; }
       
@@ -243,11 +244,11 @@ function init() {
         return targetRows;
       }
       
-      var targetRows = loadTargetRows(statDate);
-      var dailyTargetRows = !dailyStatDate ? [] : dailyStatDate.slice(0, 7) === statDate.slice(0, 7) ? targetRows : loadTargetRows(dailyStatDate);
+      var targetRows = statDate ? loadTargetRows(statDate) : [];
+      var dailyTargetRows = !dailyStatDate ? [] : statDate && dailyStatDate.slice(0, 7) === statDate.slice(0, 7) ? targetRows : loadTargetRows(dailyStatDate);
       
-      var expectedGrids = sql("SELECT DISTINCT branch_company,grid_name FROM " + tables.region + " WHERE stat_date=#{cutoff}" + scopeCond +
-        " AND branch_company<>'全市' AND grid_name<>branch_company" + excludedGridSql("grid_name"), regionArgs, true);
+      var expectedGrids = statDate ? sql("SELECT DISTINCT branch_company,grid_name FROM " + tables.region + " WHERE " + dailyDateSql("stat_date") + "=#{monthDateKey}" + scopeCond +
+        " AND branch_company<>'全市' AND grid_name<>branch_company" + excludedGridSql("grid_name"), regionArgs, true) : [];
       var dailyExpectedGrids = dailyStatDate ? sql("SELECT DISTINCT branch_company,grid_name FROM " + tables.dailyRegion +
         " WHERE " + dailyBatchSql("stat_date") + scopeCond +
         " AND branch_company<>'全市' AND grid_name<>branch_company" + excludedGridSql("grid_name"),
@@ -256,6 +257,7 @@ function init() {
       function validTarget(v) { return v === null || v === undefined || text(v) === "" ? null : num(v); }
       function targetSum(pid, field, daily) {
         if (daily && !dailyStatDate) return null;
+        if (!daily && !statDate) return null;
         var rowsForTarget = daily ? dailyTargetRows : targetRows;
         var targetDate = daily ? dailyStatDate : statDate;
         var chosen = [], summaryBranch = scopeType === "city" ? "全市" : scopeId;
@@ -289,12 +291,11 @@ function init() {
       }
     }
 
-    var elapsed = new Date(statDate + "T00:00:00Z").getUTCDate();
+    var elapsed = statDate ? new Date(statDate + "T00:00:00Z").getUTCDate() : null;
     var productData = [];
     for (var i = 0; i < products.length; i++) {
       var p = products[i];
       var c = capacityMap[p.productId] || { day: null, mon: null, week: null, last_mon: null };
-      if (dailyStatDate && c.day === null) c.day = 0;
       if (statDate) {
         if (c.mon === null) c.mon = 0;
         if (c.week === null) c.week = 0;
@@ -320,7 +321,7 @@ function init() {
     var alerts = [];
     var cutoffDate = new Date(statDate + "T00:00:00Z");
     var daysInMonth = new Date(Date.UTC(cutoffDate.getUTCFullYear(), cutoffDate.getUTCMonth() + 1, 0)).getUTCDate();
-    var timeProgress = elapsed / daysInMonth * 100;
+    var timeProgress = statDate ? elapsed / daysInMonth * 100 : null;
     for (var ai = 0; ai < productData.length; ai++) {
       var item = productData[ai];
       if (item.monthCompletionRate !== null && item.monthCompletionRate < timeProgress) alerts.push({
@@ -332,8 +333,13 @@ function init() {
 
     var branches = [], grids = [];
     if (String(Params.includeOrganization) !== "0") {
-    var branchRows = sql("SELECT DISTINCT branch_company AS branchId, branch_company AS branchName FROM " + tables.region + " WHERE stat_date=#{cutoff} AND branch_company <> '全市' ORDER BY branch_company", { cutoff: statDate }, true);
-    var gridRows = sql("SELECT DISTINCT branch_company AS branchId, grid_name AS gridName FROM " + tables.region + " WHERE stat_date=#{cutoff} AND branch_company <> '全市' AND grid_name <> branch_company" + excludedGridSql("grid_name") + " ORDER BY branch_company, grid_name", { cutoff: statDate }, true);
+    var organizationQuery = "SELECT " + capacityAlias + "branch_company," + capacityAlias + "grid_name FROM " + monthlyFrom +
+      " WHERE " + dailyDateSql(capacityAlias + "stat_date") + "=#{monthDateKey} AND " + capacityAlias + "prod_period_type='mon'" + capacityCond;
+    if (dailyStatDate) organizationQuery += " UNION SELECT " + capacityAlias + "branch_company," + capacityAlias + "grid_name FROM " + dailyFrom +
+      " WHERE " + dailyBatchSql(capacityAlias + "stat_date") + capacityCond;
+    var organizationArgs = JSON.parse(JSON.stringify(dailyBatchArgs));
+    var branchRows = sql("SELECT DISTINCT branch_company AS branchId, branch_company AS branchName FROM (" + organizationQuery + ") org WHERE branch_company <> '全市' ORDER BY branch_company", organizationArgs, true);
+    var gridRows = sql("SELECT DISTINCT branch_company AS branchId, grid_name AS gridName FROM (" + organizationQuery + ") org WHERE branch_company <> '全市' AND grid_name <> branch_company" + excludedGridSql("grid_name") + " ORDER BY branch_company, grid_name", organizationArgs, true);
     for (var i = 0; i < branchRows.length; i++) branches.push({ branchId: branchRows[i].branchId, branchName: branchRows[i].branchName });
     for (var i = 0; i < gridRows.length; i++) grids.push({ gridId: gridRows[i].branchId + "::" + gridRows[i].gridName, gridName: gridRows[i].gridName, branchId: gridRows[i].branchId });
     }
@@ -342,12 +348,15 @@ function init() {
       statDate: statDate,
       dailyStatDate: dailyStatDate,
       dailyStatHour: dailyStatHour,
-      dailySource: { table: dailyTable, dateTable: tables.dailyRegion, statDate: dailyStatDate, statHour: dailyStatHour, hasData: dailyHasData },
+      monthlySource: { table: monthlyTable, dateTable: monthlyTable, statDate: statDate, hasData: statDate !== null },
+      dailySource: { table: dailyTable, dateTable: dailyTable, statDate: dailyStatDate, statHour: dailyStatHour, hasData: dailyHasData },
       scopeType: scopeType,
       scopeId: scopeId,
       scopeName: scopeType === "city" ? "全市" : scopeId,
       channelType: channelType,
-      dataQuality: { sourceDates: { region: statDate, dailyRegion: dailyStatDate, dailyCapacity: dailyHasData ? dailyStatDate : null }, timeProgress: timeProgress,
+      dataQuality: { sourceDates: { region: isRegion ? statDate : null, channel: isChannel ? statDate : null, staff: !isRegion && !isChannel ? statDate : null,
+        dailyRegion: isRegion ? dailyStatDate : null, dailyChannel: isChannel ? dailyStatDate : null, dailyStaff: !isRegion && !isChannel ? dailyStatDate : null,
+        monthlyCapacity: statDate, dailyCapacity: dailyHasData ? dailyStatDate : null }, timeProgress: timeProgress,
         warnings: channelType === "全部类型" ? [] : ["类型专属目标未配置，完成率及目标缺口未知，不套用区域总体目标"] },
       products: productData,
       alerts: alerts,

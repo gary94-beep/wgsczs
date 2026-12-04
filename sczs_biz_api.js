@@ -161,7 +161,7 @@ function init() {
   }
   function latest(table) {
     var args = {};
-    var a = sql("SELECT MAX(stat_date) AS stat_date FROM " + table + " WHERE 1=1" + scope("branch_company", "grid_name", args), args, true);
+    var a = sql("SELECT MAX(stat_date) AS stat_date FROM " + table + " WHERE 1=1" + (table === tables.channel || table === tables.staffCapacity ? " AND prod_period_type='mon'" : "") + scope("branch_company", "grid_name", args), args, true);
     if (!a[0] || !a[0].stat_date) return "";
     var raw = a[0].stat_date;
     try {
@@ -179,6 +179,59 @@ function init() {
     if(stamp && !/^\d{8}(\d{2})?$/.test(stamp))throw new Error("日表统计日期格式异常");
     if(stamp.length===10 && Number(stamp.slice(8))>23)throw new Error("日表统计小时无效");
     return {date:stamp?date(stamp.slice(0,8)):"",hour:stamp.length===10?stamp.slice(8):"",stamp:stamp};
+  }
+  // Dates belong to the source, never to the regional reporting calendar.
+  function sourceKind(type) {
+    return type === "三星+渠道" || type === "营业厅" || type === "3星+渠道" ? "channel" : "staff";
+  }
+  function sourceClock(data, type) {
+    var key = sourceKind(type), dates = data.sourceDates;
+    return { statDate: dates[key], dailyStatDate: dates.daily[key], dailyStatHour: dates.dailyHours[key], dailyStamp: data.sourceBatches[key] };
+  }
+  function dayCounts(cutoff) {
+    if (!cutoff) return { elapsed: 0, previous: 0 };
+    var d = new Date(cutoff + "T00:00:00Z"), elapsed = d.getUTCDate();
+    return { elapsed: elapsed, previous: Math.min(elapsed, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0)).getUTCDate()) };
+  }
+  function stampRow(row, data) {
+    var clock = sourceClock(data, row.channelType);
+    row.statDate = row.period === "day" ? clock.dailyStatDate : clock.statDate;
+    row.dailyStatDate = clock.dailyStatDate; row.dailyStatHour = clock.dailyStatHour;
+    row.comparisonStatDate = clock.statDate;
+    return row;
+  }
+  function sourceResponse(out, data, periodValue) {
+    var type = text(Params.channelType), keys = type && type !== "全部类型" ? [sourceKind(type)] : ["staff", "channel"];
+    function common(map) {
+      var value = map[keys[0]];
+      for (var i = 1; i < keys.length; i++) if (map[keys[i]] !== value) return "";
+      return value || "";
+    }
+    out.comparisonStatDate = common(data.sourceDates);
+    out.dailyStatDate = common(data.sourceDates.daily);
+    out.dailyStatHour = out.dailyStatDate ? common(data.sourceDates.dailyHours) : "";
+    out.statDate = periodValue === "day" ? out.dailyStatDate : out.comparisonStatDate;
+    out.sourceDates = data.sourceDates; out.sourceBatches = data.sourceBatches; out.sourceBatchKey = data.sourceBatchKey;
+    return out;
+  }
+  var conflictMemo = {};
+  function sourceConflicts(data, periods) {
+    var type = text(Params.channelType);
+    if (type && type !== "全部类型" && sourceKind(type) === "channel") return;
+    var clock = sourceClock(data, "直销队伍");
+    var batches = [{ table: tables.staffCapacity, stamp: clock.statDate, daily: false }, { table: tables.staffDay, stamp: clock.dailyStamp, daily: true }];
+    for (var i = 0; i < batches.length; i++) {
+      var batch = batches[i], needed = batch.daily ? periods.indexOf("day") >= 0 : periods.some(function (p) { return p !== "day"; });
+      var key = batch.table + ":" + batch.stamp;
+      if (!needed || !batch.stamp || conflictMemo[key]) continue;
+      var args = { conflictCutoff: batch.stamp };
+      var clause = " WHERE " + (batch.daily ? "(" + dailyStamp("c.stat_date") + ")" : "c.stat_date") + "=#{conflictCutoff}" + scope("c.branch_company", "c.grid_name", args) + selectedGridClause(args, data, "c");
+      var rows = sql("SELECT 1 AS found FROM " + batch.table + " c" + clause +
+        " AND EXISTS (SELECT 1 FROM " + tables.staff + " s WHERE s.staff_no=c.staff_no)" +
+        " AND EXISTS (SELECT 1 FROM " + tables.terminal + " t WHERE t.staff_no=c.staff_no) LIMIT 1", args, true);
+      if (rows.length) throw new Error("工号同时出现在员工与末梢维度，请先修正归属");
+      conflictMemo[key] = true;
+    }
   }
   // ============================================================
   // filtered
@@ -215,7 +268,7 @@ function init() {
     }
     people.sort(function (a, b) { return a.production - b.production; });
     channels.sort(function (a, b) { return a.production - b.production; });
-    return { people: people, channels: channels, statDate: Params.period === "day" ? data.dailyStatDate : data.statDate, dailyStatDate: data.dailyStatDate, dailyStatHour: data.dailyStatHour, comparisonStatDate: data.statDate, totals: populationTotals(data), totalSource: "dimension" };
+    return sourceResponse({ people: people, channels: channels, totals: populationTotals(data), totalSource: "dimension" }, data, Params.period);
   }
   // ============================================================
   // search
@@ -225,74 +278,7 @@ function init() {
   // ============================================================
   // buildAiSummary
   // ============================================================
-  function buildAiSummary() {
-    if (String(Params.consent) !== "1") throw new Error("请先同意将汇总指标发送至MoMA分析");
-    if (["overview", "alerts"].indexOf(Params.view) < 0) throw new Error("分析页面无效");
-    var category = text(Params.channelType);
-    if (["", "三星+渠道", "末梢渠道", "直销队伍"].indexOf(category) < 0) throw new Error("生产类型无效");
-    var data = dashboard(), ids = parse(Params.gridIds || "[]"), allowed = {}, chosen = {};
-    if (Object.prototype.toString.call(ids) !== "[object Array]") throw new Error("gridIds须为数组");
-    var i, j, r;
-    for (i = 0; i < data.organization.grids.length; i++) allowed[data.organization.grids[i].gridId] = true;
-    for (i = 0; i < ids.length; i++) {
-      if (!allowed[ids[i]]) throw new Error("无权分析该网格");
-      chosen[ids[i]] = true;
-    }
-    if (!ids.length) chosen = allowed;
-    var selectedProducts = Params.view === "alerts" ? [product(Params.productId)] : products;
-    var cutoff = new Date(data.statDate + "T00:00:00Z"), elapsed = cutoff.getUTCDate();
-    var previousDays = Math.min(elapsed, new Date(Date.UTC(cutoff.getUTCFullYear(), cutoff.getUTCMonth(), 0)).getUTCDate());
-    var rootScope = Params.view === "overview" && !ids.length;
-    function sum(periodValue, productId) {
-      var list = category ? data.periodRows : data.regionRows, total = null;
-      for (var k = 0; k < list.length; k++) {
-        var row = list[k];
-        if (row.productId !== productId || row.period !== periodValue) continue;
-        if (category ? (row.channelType !== category || !chosen[row.gridId]) : rootScope ?
-          (row.level !== user.role || (user.role === "branch" && row.branchId !== user.branchId) || (user.role === "grid" && row.gridId !== user.gridId)) :
-          (row.level !== "grid" || !chosen[row.gridId])) continue;
-        total = (total === null ? 0 : total) + row.production;
-      }
-      return total;
-    }
-    function goal(productId, daily) {
-      if (category) return null;
-      var value = 0, count = 0;
-      for (var key in chosen) if (Object.prototype.hasOwnProperty.call(chosen, key)) {
-        var match = null;
-        for (var k = 0; k < data.targets.length; k++) {
-          var t = data.targets[k];
-          if (t.gridId === key && t.productId === productId && t.targetMonth === (daily ? data.dailyStatDate : data.statDate).slice(0,7)) { match = t; break; }
-        }
-        if (!match || (!daily && match.target === null) || (daily && match.dailyTarget === null)) return null;
-        value += daily ? match.dailyTarget : match.target; count++;
-      }
-      return count ? value : null;
-    }
-    function progress(value, target) {
-      return { production: value, target: target, gap: value === null || target === null ? null : Math.max(target - value, 0), completionRate: value === null || target === null || target === 0 ? null : value / target * 100 };
-    }
-    function change(value, base) {
-      return { value: value === null || base === null ? null : value - base, rate: value === null || base === null || base === 0 ? null : (value - base) / base * 100 };
-    }
-    var summary = { scope: user.role === "city" ? "中山市" : user.gridName || user.branchName, statDate: data.statDate, dailyStatDate: data.dailyStatDate, dailyStatHour: data.dailyStatHour, demo: false, channelType: category || "全部类型", weekBasis: "rolling7", products: [] };
-    for (i = 0; i < selectedProducts.length; i++) {
-      var p = selectedProducts[i], day = sum("day", p.productId), month = sum("mon", p.productId), week = sum("week", p.productId), last = sum("last_mon", p.productId);
-      var weeklyAverage = week === null ? null : week / 7, monthAverage = month === null ? null : month / elapsed, previousAverage = last === null ? null : last / previousDays;
-      summary.products.push({ product: p.productName, unit: p.unit, day: progress(day, goal(p.productId, true)), month: progress(month, goal(p.productId, false)), weeklyAverage: weeklyAverage, monthAverage: monthAverage, previousAverage: previousAverage, dayComparison: change(day, weeklyAverage), monthComparison: change(monthAverage, previousAverage) });
-    }
-    if (Params.view === "alerts") {
-      if (["day", "month"].indexOf(Params.period) < 0) throw new Error("预警周期无效");
-      summary.period = Params.period; summary.threshold = num(Params.threshold);
-      summary.scope = ids.length === 1 ? "选定网格" : "选定网格范围";
-      summary.alerts = [{ category: "直销人员", count: 0 }, { category: "3星+渠道", count: 0 }, { category: "末梢渠道", count: 0 }, { category: "营业厅", count: 0 }];
-      var alertCounts = aiAlertCounts(data);
-      for (j = 0; j < alertCounts.length; j++) {
-        var categoryIndex = ["直销队伍", "三星+渠道", "末梢渠道", "营业厅"].indexOf(alertCounts[j].channelType);
-        if (categoryIndex >= 0) summary.alerts[categoryIndex].count = Number(alertCounts[j].total);
-      }
-    }
-    return summary;
+  function buildAiSummary(){if(String(Params.consent)!=="1")throw new Error("请先同意将汇总指标发送至MoMA分析");if(["overview","alerts"].indexOf(Params.view)<0)throw new Error("分析页面无效");var category=text(Params.channelType);if(["","三星+渠道","末梢渠道","直销队伍","营业厅"].indexOf(category)<0)throw new Error("生产类型无效");var data=dashboard(),ids=parse(Params.gridIds||"[]"),allowed={},chosen={};if(Object.prototype.toString.call(ids)!=="[object Array]")throw new Error("gridIds须为数组");var i,j,r;for(i=0;i<data.organization.grids.length;i++)allowed[data.organization.grids[i].gridId]=true;for(i=0;i<ids.length;i++){if(!allowed[ids[i]])throw new Error("无权分析该网格");chosen[ids[i]]=true;}if(!ids.length)chosen=allowed;var selectedProducts=Params.view==="alerts"?[product(Params.productId)]:products;var regional=Params.view==="overview"&&!category;var rootScope=Params.view==="overview"&&!ids.length;function sum(periodValue,productId,average){var list=regional?data.regionRows:data.periodRows,total=null;if(!regional){var dates=periodValue==="day"?data.sourceDates.daily:data.sourceDates;if(category?!dates[sourceKind(category)]:!dates.staff||!dates.channel)return null;}for(var k=0;k<list.length;k++){var row=list[k];if(row.productId!==productId||row.period!==periodValue)continue;if(!regional?((category&&row.channelType!==category)||!chosen[row.gridId]):rootScope?(row.level!==user.role||(user.role==="branch"&&row.branchId!==user.branchId)||(user.role==="grid"&&row.gridId!==user.gridId)):(row.level!=="grid"||!chosen[row.gridId]))continue;var counts=dayCounts(regional?data.statDate:row.comparisonStatDate);var divisor=average?(periodValue==="last_mon"?counts.previous:counts.elapsed):1;if(!divisor)return null;total=(total===null?0:total)+row.production/divisor;}return total;}function goal(productId,daily){if(!regional)return null;var value=0,count=0;for(var key in chosen)if(Object.prototype.hasOwnProperty.call(chosen,key)){var match=null;for(var k=0;k<data.targets.length;k++){var t=data.targets[k];if(t.gridId===key&&t.productId===productId&&t.targetMonth===(daily?data.dailyStatDate:data.statDate).slice(0,7)){match=t;break;}}if(!match||(!daily&&match.target===null)||(daily&&match.dailyTarget===null))return null;value+=daily?match.dailyTarget:match.target;count++;}return count?value:null;}function progress(value,target){return{production:value,target:target,gap:value===null||target===null?null:Math.max(target-value,0),completionRate:value===null||target===null||target===0?null:value/target*100};}function change(value,base){return{value:value===null||base===null?null:value-base,rate:value===null||base===null||base===0?null:(value-base)/base*100};}var summary={scope:user.role==="city"?"中山市":user.gridName||user.branchName,statDate:data.statDate,dailyStatDate:data.dailyStatDate,dailyStatHour:data.dailyStatHour,demo:false,channelType:category||"全部类型",weekBasis:"rolling7",products:[]};for(i=0;i<selectedProducts.length;i++){var p=selectedProducts[i],day=sum("day",p.productId),month=sum("mon",p.productId),week=sum("week",p.productId),last=sum("last_mon",p.productId);var weeklyAverage=week===null?null:week/7,monthAverage=sum("mon",p.productId,true),previousAverage=sum("last_mon",p.productId,true);summary.products.push({product:p.productName,unit:p.unit,day:progress(day,goal(p.productId,true)),month:progress(month,goal(p.productId,false)),weeklyAverage:weeklyAverage,monthAverage:monthAverage,previousAverage:previousAverage,dayComparison:change(day,weeklyAverage),monthComparison:change(monthAverage,previousAverage)});}if(Params.view==="alerts"){if(["day","month"].indexOf(Params.period)<0)throw new Error("预警周期无效");summary.period=Params.period;summary.threshold=num(Params.threshold);summary.scope=ids.length===1?"选定网格":"选定网格范围";summary.alerts=[{category:"直销人员",count:0},{category:"3星+渠道",count:0},{category:"末梢渠道",count:0},{category:"营业厅",count:0}];var categories=["直销队伍","三星+渠道","末梢渠道","营业厅"];for(j=0;j<categories.length;j++){var clock=sourceClock(data,categories[j]);if(!(Params.period==="day"?clock.dailyStamp:clock.statDate))summary.alerts[j].count=null;}var alertCounts=aiAlertCounts(data);for(j=0;j<alertCounts.length;j++){var categoryIndex=["直销队伍","三星+渠道","末梢渠道","营业厅"].indexOf(alertCounts[j].channelType);if(categoryIndex>=0)summary.alerts[categoryIndex].count=Number(alertCounts[j].total);}}if(!regional)return sourceResponse(summary,data,"month");summary.sourceDates=data.sourceDates;summary.sourceBatches=data.sourceBatches;summary.sourceBatchKey=data.sourceBatchKey;return summary;
   }
   // SQL aggregation boundary: never select raw capacity tables into JavaScript.
   var dashboardMemo = null;
@@ -330,80 +316,11 @@ function init() {
     if (p.productId === "plan119") names = names.concat(["129+高套", "119+套餐"]);
     return names.map(function (name) { return "'" + name + "'"; }).join(",");
   }
-  function capacityQuery(data, detail, args, periods, daily) {
-    if (daily === undefined) {
-      var wanted=periods || (detail && Params.funCode==="wgsc_fetchChangeAlerts" ? ["mon","last_mon"] :
-        detail && ["wgsc_fetchAlerts","wgsc_fetchChannelOptions"].indexOf(Params.funCode)>=0 ? [Params.period==="day"?"day":"mon"] : ["mon","week","last_mon","day"]);
-      var historical=wanted.filter(function(p){return p!=="day";}), queries=[];
-      if(historical.length && data.statDate)queries.push(capacityQuery(data,detail,args,historical,false));
-      if(wanted.indexOf("day")>=0 && data.dailyStatDate)queries.push(capacityQuery(data,detail,args,[],true));
-      return queries.length?queries.join(" UNION ALL "):emptyCapacityQuery();
-    }
-    args.cutoff = data.statDate;
-    args.dailyCutoff = data.dailyStamp;
-    var clause = " WHERE " + (daily ? "("+dailyStamp("c.stat_date")+")=#{dailyCutoff}" : "c.stat_date=#{cutoff}") + scope("c.branch_company", "c.grid_name", args);
-    if (detail) clause += selectedGridClause(args, data, "c");
-    if (!daily) clause += " AND c.prod_period_type IN (" + periods.map(function(p){return "'"+p+"'";}).join(",") + ")";
-    var channelType = text(Params.channelType), selectedTypes = ["三星+渠道", "直销队伍", "末梢渠道", "营业厅"];
-    if (channelType === "3星+渠道") channelType = "三星+渠道";
-    if (channelType === "全部类型") channelType = "";
-    if (channelType && selectedTypes.indexOf(channelType) < 0) throw new Error("生产类型无效");
-    // A dashboard always includes every type so switching the selector is local.
-    if (detail && channelType) selectedTypes = [channelType];
-    var requestedProducts = detail && Params.productId ? [product(Params.productId)] : products;
-    if (detail && Params.productId) clause += " AND c.product_name IN (" + capacityProductNames(requestedProducts[0]) + ")";
-    var productQuery = requestedProducts.map(function(p){return "SELECT '"+p.productId+"' AS productId,'"+p.productName+"' AS productName";}).join(" UNION ALL ");
-    var periodQuery = (daily ? ["day"] : periods).map(function(p){return "SELECT '"+p+"' AS period";}).join(" UNION ALL ");
-    var blocks = [];
-    for (var i = 0; i < selectedTypes.length; i++) {
-      var type=selectedTypes[i], stars=type==="三星+渠道" || type==="营业厅", tail=type==="末梢渠道";
-      var table=daily ? (stars?tables.channelDay:tables.staffDay) : (stars?tables.channel:tables.staffCapacity);
-      var dimension=stars?tables.channelInfo:tail?tables.terminal:tables.staff, key=stars?"chn_code":"staff_no", capacityKey=stars?"channel_code":"staff_no";
-      var condition=" WHERE 1=1"+scope("d.branch","d.grid",args);
-      if(detail)condition+=selectedGridClause(args,data,"d");
-      if(stars)condition+=type==="营业厅"?" AND d.star_level='营业厅'":" AND d.star_level='三星+'";
-      else condition+=" AND NOT EXISTS (SELECT 1 FROM "+(tail?tables.staff:tables.terminal)+" conflict WHERE conflict.staff_no=d.staff_no)";
-      var identity=stars?"d.chn_code":tail?"JSON_ARRAY(d.agent,d.chn_name)":"d.staff_no";
-      var matchIdentity = "c."+capacityKey+"=d."+key+" AND c.branch_company=d.branch AND c.grid_name=d.grid";
-      if (!detail) {
-        // Summarize only measured records. Never enumerate a personnel/product/period matrix at login.
-        var normalizedProduct = "CASE " + products.map(function (p) {
-          return "WHEN c.product_name IN ("+capacityProductNames(p)+") THEN '"+p.productName+"'";
-        }).join(" ") + " END";
-        blocks.push("SELECT c.branch_company AS branchId,CONCAT(c.branch_company,'::',c.grid_name) AS gridId,"+
-          normalizedProduct+" AS productName,"+(daily?"'day'":"c.prod_period_type")+" AS period,'"+type+"' AS channelType,"+
-          "SUM(c.capacity) AS production,SUM(CASE WHEN c.capacity IS NULL OR c.capacity<0 THEN 1 ELSE 0 END) AS invalidCount,"+
-          "'' AS staffId,'' AS staffName,'' AS staffRole,'' AS channel,'' AS channelCode,'' AS star,'' AS microChannelName,'' AS serviceProvider,NULL AS staffCount"+
-          " FROM "+table+" c INNER JOIN "+latestDimension(dimension,key)+" d ON "+matchIdentity+condition+
-          clause.replace(" WHERE "," AND ")+" AND ("+normalizedProduct+") IS NOT NULL"+
-          " GROUP BY c.branch_company,c.grid_name,"+normalizedProduct+(daily?"":",c.prod_period_type"));
-        continue;
-      }
-      // Filter matching roster identities before source aggregation; retain the outer roster for absent records.
-      var sourceClause = clause;
-      var measured="SELECT c.branch_company,c.grid_name,c."+capacityKey+" AS identity,c.product_name,"+(daily?"'day'":"c.prod_period_type")+" AS period,"+
-        "SUM(c.capacity) AS production,SUM(CASE WHEN c.capacity IS NULL OR c.capacity<0 THEN 1 ELSE 0 END) AS invalidCount,MIN(c.channel_name) AS channel"+
-        " FROM "+table+" c"+sourceClause+
-        " GROUP BY c.branch_company,c.grid_name,c."+capacityKey+",c.product_name"+(daily?"":",c.prod_period_type");
-      var columns="d.branch AS branchId,CONCAT(d.branch,'::',d.grid) AS gridId,p.productName,v.period,'"+type+"' AS channelType,"+
-        "SUM(COALESCE(m.production,0)) AS production,SUM(COALESCE(m.invalidCount,0)) AS invalidCount,";
-      if(detail)columns+=(stars||tail?"''":"MAX(d.staff_no)")+" AS staffId,"+(stars||tail?"''":"MAX(d.staff_name)")+" AS staffName,"+
-        (stars||tail?"''":"MAX(d.team_type)")+" AS staffRole,"+(stars||tail?"MAX(d.chn_name)":"COALESCE(MIN(m.channel),'')")+" AS channel,"+
-        (stars?"MAX(d.chn_code)":"''")+" AS channelCode,"+(stars?"MAX(d.star)":"''")+" AS star,"+
-        (tail?"MAX(d.chn_name)":"''")+" AS microChannelName,"+(tail?"MAX(d.agent)":"''")+" AS serviceProvider,"+
-        (stars?"NULL":"COUNT(DISTINCT d.staff_no)")+" AS staffCount";
-      else columns+="'' AS staffId,'' AS staffName,'' AS staffRole,'' AS channel,'' AS channelCode,'' AS star,'' AS microChannelName,'' AS serviceProvider,NULL AS staffCount";
-      var productMatch="(m.product_name=p.productName OR m.product_name=p.productId OR (p.productId='homeBroadband' AND m.product_name='手宽归档') OR (p.productId='plan119' AND m.product_name IN ('129+高套','119+套餐')))";
-      blocks.push("SELECT "+columns+" FROM "+latestDimension(dimension,key)+" d CROSS JOIN ("+productQuery+") p CROSS JOIN ("+periodQuery+") v"+
-        " LEFT JOIN ("+measured+") m ON m.identity=d."+key+" AND m.branch_company=d.branch AND m.grid_name=d.grid AND m.period=v.period AND "+productMatch+condition+
-        " GROUP BY d.branch,d.grid,p.productName,v.period"+(detail?","+identity:""));
-    }
-    return blocks.length?blocks.join(" UNION ALL "):emptyCapacityQuery();
+  function capacityQuery(data,detail,args,periods,daily){if(daily===undefined){var wanted=periods||(detail&&Params.funCode==="wgsc_fetchChangeAlerts"?["mon","last_mon"]:detail&&["wgsc_fetchAlerts","wgsc_fetchChannelOptions"].indexOf(Params.funCode)>=0?[Params.period==="day"?"day":"mon"]:["mon","week","last_mon","day"]);var historical=wanted.filter(function(p){return p!=="day";}),queries=[];sourceConflicts(data,wanted);if(historical.length)queries.push(capacityQuery(data,detail,args,historical,false));if(wanted.indexOf("day")>=0)queries.push(capacityQuery(data,detail,args,[],true));return queries.length?queries.join(" UNION ALL "):emptyCapacityQuery();}var clause=scope("c.branch_company","c.grid_name",args);if(detail)clause+=selectedGridClause(args,data,"c");if(!daily)clause+=" AND c.prod_period_type IN ("+periods.map(function(p){return"'"+p+"'";}).join(",")+")";var channelType=text(Params.channelType),selectedTypes=["三星+渠道","直销队伍","末梢渠道","营业厅"];if(channelType==="3星+渠道")channelType="三星+渠道";if(channelType==="全部类型")channelType="";if(channelType&&selectedTypes.indexOf(channelType)<0)throw new Error("生产类型无效");if(detail&&channelType)selectedTypes=[channelType];var requestedProducts=detail&&Params.productId?[product(Params.productId)]:products;if(detail&&Params.productId)clause+=" AND c.product_name IN ("+capacityProductNames(requestedProducts[0])+")";var productQuery=requestedProducts.map(function(p){return"SELECT '"+p.productId+"' AS productId,'"+p.productName+"' AS productName";}).join(" UNION ALL ");var periodQuery=(daily?["day"]:periods).map(function(p){return"SELECT '"+p+"' AS period";}).join(" UNION ALL ");var blocks=[];for(var i=0;i<selectedTypes.length;i++){var type=selectedTypes[i],stars=type==="三星+渠道"||type==="营业厅",tail=type==="末梢渠道";var clock=sourceClock(data,type),cutoff=daily?clock.dailyStamp:clock.statDate;if(!cutoff)continue;var parameter=sourceKind(type)+(daily?"DailyCutoff":"Cutoff");args[parameter]=cutoff;var dateClause=" WHERE "+(daily?"("+dailyStamp("c.stat_date")+")":"c.stat_date")+"=#{"+parameter+"}"+clause;var table=daily?(stars?tables.channelDay:tables.staffDay):(stars?tables.channel:tables.staffCapacity);var dimension=stars?tables.channelInfo:tail?tables.terminal:tables.staff,key=stars?"chn_code":"staff_no",capacityKey=stars?"channel_code":"staff_no";var condition=" WHERE 1=1"+scope("d.branch","d.grid",args);if(detail)condition+=selectedGridClause(args,data,"d");if(stars)condition+=type==="营业厅"?" AND d.star_level='营业厅'":" AND d.star_level='三星+'";else condition+=" AND NOT EXISTS (SELECT 1 FROM "+(tail?tables.staff:tables.terminal)+" conflict WHERE conflict.staff_no=d.staff_no)";var identity=stars?"d.chn_code":tail?"JSON_ARRAY(d.agent,d.chn_name)":"d.staff_no";var matchIdentity="c."+capacityKey+"=d."+key+" AND c.branch_company=d.branch AND c.grid_name=d.grid";if(!detail){var normalizedProduct="CASE "+products.map(function(p){return"WHEN c.product_name IN ("+capacityProductNames(p)+") THEN '"+p.productName+"'";}).join(" ")+" END";blocks.push("SELECT c.branch_company AS branchId,CONCAT(c.branch_company,'::',c.grid_name) AS gridId,"+normalizedProduct+" AS productName,"+(daily?"'day'":"c.prod_period_type")+" AS period,'"+type+"' AS channelType,"+"SUM(c.capacity) AS production,SUM(CASE WHEN c.capacity IS NULL OR c.capacity<0 THEN 1 ELSE 0 END) AS invalidCount,"+"'' AS staffId,'' AS staffName,'' AS staffRole,'' AS channel,'' AS channelCode,'' AS star,'' AS microChannelName,'' AS serviceProvider,NULL AS staffCount"+" FROM "+table+" c INNER JOIN "+latestDimension(dimension,key)+" d ON "+matchIdentity+condition+dateClause.replace(" WHERE "," AND ")+" AND ("+normalizedProduct+") IS NOT NULL"+" GROUP BY c.branch_company,c.grid_name,"+normalizedProduct+(daily?"":",c.prod_period_type"));continue;}var sourceClause=dateClause;var measured="SELECT c.branch_company,c.grid_name,c."+capacityKey+" AS identity,c.product_name,"+(daily?"'day'":"c.prod_period_type")+" AS period,"+"SUM(c.capacity) AS production,SUM(CASE WHEN c.capacity IS NULL OR c.capacity<0 THEN 1 ELSE 0 END) AS invalidCount,MIN(c.channel_name) AS channel"+" FROM "+table+" c"+sourceClause+" GROUP BY c.branch_company,c.grid_name,c."+capacityKey+",c.product_name"+(daily?"":",c.prod_period_type");var columns="d.branch AS branchId,CONCAT(d.branch,'::',d.grid) AS gridId,p.productName,v.period,'"+type+"' AS channelType,"+"SUM(COALESCE(m.production,0)) AS production,SUM(COALESCE(m.invalidCount,0)) AS invalidCount,";if(detail)columns+=(stars||tail?"''":"MAX(d.staff_no)")+" AS staffId,"+(stars||tail?"''":"MAX(d.staff_name)")+" AS staffName,"+(stars||tail?"''":"MAX(d.team_type)")+" AS staffRole,"+(stars||tail?"MAX(d.chn_name)":"COALESCE(MIN(m.channel),'')")+" AS channel,"+(stars?"MAX(d.chn_code)":"''")+" AS channelCode,"+(stars?"MAX(d.star)":"''")+" AS star,"+(tail?"MAX(d.chn_name)":"''")+" AS microChannelName,"+(tail?"MAX(d.agent)":"''")+" AS serviceProvider,"+(stars?"NULL":"COUNT(DISTINCT d.staff_no)")+" AS staffCount";else columns+="'' AS staffId,'' AS staffName,'' AS staffRole,'' AS channel,'' AS channelCode,'' AS star,'' AS microChannelName,'' AS serviceProvider,NULL AS staffCount";var productMatch="(m.product_name=p.productName OR m.product_name=p.productId OR (p.productId='homeBroadband' AND m.product_name='手宽归档') OR (p.productId='plan119' AND m.product_name IN ('129+高套','119+套餐')))";blocks.push("SELECT "+columns+" FROM "+latestDimension(dimension,key)+" d CROSS JOIN ("+productQuery+") p CROSS JOIN ("+periodQuery+") v"+" LEFT JOIN ("+measured+") m ON m.identity=d."+key+" AND m.branch_company=d.branch AND m.grid_name=d.grid AND m.period=v.period AND "+productMatch+condition+" GROUP BY d.branch,d.grid,p.productName,v.period"+(detail?","+identity:""));}return blocks.length?blocks.join(" UNION ALL "):emptyCapacityQuery();
   }
   function fillSummaryZeros(data, selected) {
     var seen = {}, types = ["三星+渠道", "直销队伍", "末梢渠道", "营业厅"], periods = [];
-    if (data.statDate) periods = ["mon", "week", "last_mon"];
-    if (data.dailyStatDate) periods.push("day");
+    periods = ["mon", "week", "last_mon", "day"];
     function key(grid, type, name, period) { return JSON.stringify([grid, type, name, period]); }
     for (var i = 0; i < selected.length; i++) {
       var r = selected[i];
@@ -412,6 +329,8 @@ function init() {
     for (i = 0; i < data.organization.grids.length; i++) {
       var grid = data.organization.grids[i];
       for (var t = 0; t < types.length; t++) for (var p = 0; p < products.length; p++) for (var v = 0; v < periods.length; v++) {
+        var clock = sourceClock(data, types[t]);
+        if (!(periods[v] === "day" ? clock.dailyStamp : clock.statDate)) continue;
         if (!seen[key(grid.gridId, types[t], products[p].productName, periods[v])]) selected.push({
           branchId: grid.branchId, gridId: grid.gridId, channelType: types[t], productName: products[p].productName,
           period: periods[v], production: 0, invalidCount: 0, staffCount: null
@@ -433,150 +352,34 @@ function init() {
       channelStar: rawStar,
       microChannelName: r.microChannelName || "", serviceProvider: r.serviceProvider || "",
       staffCount: r.staffCount === null ? null : Number(r.staffCount) };
+    if (r.comparisonStatDate !== undefined) statDate = r.comparisonStatDate;
     if (r.monthProduction !== undefined) {
       var d = new Date(statDate + "T00:00:00Z"), days = d.getUTCDate();
       var previousDays = Math.min(days, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0)).getUTCDate());
-      out.monthAverage = r.monthProduction === null ? null : Number(r.monthProduction) / days;
-      out.previousAverage = r.previousProduction === null ? null : Number(r.previousProduction) / previousDays;
+      out.monthAverage = !statDate || r.monthProduction === null ? null : Number(r.monthProduction) / days;
+      out.previousAverage = !statDate || r.previousProduction === null ? null : Number(r.previousProduction) / previousDays;
     }
     return out;
   }
-  function metadata() {
-    var cutoff = latest(tables.region), dailyBatch = latestDaily(tables.regionDay), dailyCutoff = dailyBatch.date;
-    var data = { organization: { cityName: "中山市", branches: [], grids: [] }, statDate: cutoff, dailyStatDate: dailyCutoff, dailyStatHour: dailyBatch.hour, dailyStamp: dailyBatch.stamp,
-      products: products, targets: [], rows: [], dailyRows: [], periodRows: [], regionRows: [],
-      salesScripts: [], warnings: [], missingCapacityIsZero: true, weekBasis: "rolling7", permission: user, aggregated: true };
-    if (!cutoff) data.warnings.push("当前范围没有区域周期产能数据");
-    if (!dailyCutoff) data.warnings.push("当前范围没有区域日产能数据");
-    if (!cutoff && !dailyCutoff) return data;
-    var args = { cutoff: cutoff }, regionClause = scope("branch_company", "grid_name", args);
-    var region = pagedSql("SELECT branch_company,grid_name,product_name,prod_period_type,SUM(capacity) AS capacity," +
-      "SUM(CASE WHEN capacity IS NULL OR capacity<0 THEN 1 ELSE 0 END) AS invalid_count,MAX(snapshot_time) AS snapshot_time FROM " +
-      tables.region + " WHERE stat_date=#{cutoff} AND prod_period_type IN ('mon','week','last_mon')" + regionClause + " GROUP BY branch_company,grid_name,product_name,prod_period_type", args,
-      "branch_company,grid_name,product_name,prod_period_type");
-    if (dailyCutoff) {
-      var dayArgs={dailyCutoff:dailyBatch.stamp}, dayClause=scope("branch_company","grid_name",dayArgs);
-      var dailyRegion=pagedSql("SELECT branch_company,grid_name,product_name,'day' AS prod_period_type,SUM(capacity) AS capacity,"+
-        "SUM(CASE WHEN capacity IS NULL OR capacity<0 THEN 1 ELSE 0 END) AS invalid_count,MAX(snapshot_time) AS snapshot_time FROM "+tables.regionDay+
-        " WHERE "+"("+dailyStamp("stat_date")+")=#{dailyCutoff}"+dayClause+" GROUP BY branch_company,grid_name,product_name",dayArgs,"branch_company,grid_name,product_name");
-      region=region.concat(dailyRegion);
-    }
-    var branches = {}, grids = {};
-     function org(b, g) {
-      var excludeNames = ["全市", "市统筹", "未知", "中山", "中山市", "市公司"];
-      if (!b || !g || excludeNames.indexOf(b) >= 0 || excludeNames.indexOf(g) >= 0) {
-        return; 
-      }
-      branches[b] = { branchId: b, branchName: b };
-      if (b !== g && !/统筹|^(未知|全市|市公司|中山市)$/.test(g)) {
-        grids[gridId(b, g)] = { gridId: gridId(b, g), gridName: g, branchId: b };
-      }
-    }
-    for (var i = 0; i < region.length; i++) {
-      var r = region[i];
-      if (Number(r.invalid_count) > 0) throw new Error("区域产能包含空值或负数");
-      org(r.branch_company, r.grid_name);
-      data.regionRows.push({ branchId: r.branch_company, gridId: gridId(r.branch_company, r.grid_name),
-        level: r.branch_company === "全市" ? "city" : r.branch_company === r.grid_name && ["未知", "市统筹"].indexOf(r.grid_name) < 0 ? "branch" : "grid",
-        productId: product(r.product_name).productId, period: r.prod_period_type, production: num(r.capacity), snapshotTime: r.snapshot_time, statDate: r.prod_period_type === "day" ? dailyCutoff : cutoff });
-    }
-    // Distinct organization pairs, never the full personnel/channel dimensions.
-    var dimensions = [tables.channelInfo, tables.terminal, tables.staff], orgParts = [], orgArgs = {};
-    for (i = 0; i < dimensions.length; i++) orgParts.push("SELECT DISTINCT branch,grid FROM " + dimensions[i] + " WHERE 1=1" + scope("branch", "grid", orgArgs));
-    var orgs = pagedSql("SELECT branch,grid FROM (" + orgParts.join(" UNION ") + ") orgs", orgArgs, "branch,grid");
-    for (i = 0; i < orgs.length; i++) org(orgs[i].branch, orgs[i].grid);
-    data.organization.branches = Object.keys(branches).sort().map(function (k) { return branches[k]; });
-    data.organization.grids = Object.keys(grids).sort().map(function (k) { return grids[k]; });
-    var targetMonth = (cutoff || dailyCutoff).slice(0, 7), dailyMonth = (dailyCutoff || cutoff).slice(0, 7);
-    var targetArgs = { month: targetMonth, monthSlash: targetMonth.replace("-", "/"), dailyMonth: dailyMonth, dailyMonthSlash: dailyMonth.replace("-", "/") };
-    var goals = pagedSql("SELECT * FROM " + tables.targets + " WHERE target_month IN (#{month},#{monthSlash},#{dailyMonth},#{dailyMonthSlash})" + scope("branch", "grid", targetArgs), targetArgs, "id");
-    for (i = 0; i < goals.length; i++) {
-      r = goals[i]; var base = optionalTarget(r.month_base_target), challenge = optionalTarget(r.month_challenge_target), minimum = optionalTarget(r.month_min_target);
-      var goalMonth = text(r.target_month).replace("/", "-");
-      var daily = optionalTarget(r.day_base_target);
-      data.targets.push({ gridId: gridId(text(r.branch), text(r.grid)), productId: product(r.product_id).productId,
-        target: base, dailyTarget: daily, monthBaseTarget: base, monthChallengeTarget: challenge,
-        monthMinTarget: minimum, dayMinTarget: optionalTarget(r.day_min_target),
-        dayBaseTarget: daily, dayChallengeTarget: optionalTarget(r.day_challenge_target),
-        targetMonth: text(r.target_month).replace("/", "-") });
-    }
-    var scripts = pagedSql("SELECT product_id,content,updated_at FROM " + tables.scripts, {}, "product_id,id");
-    for (i = 0; i < scripts.length; i++) data.salesScripts.push({ productId: scripts[i].product_id, content: scripts[i].content, updatedAt: scripts[i].updated_at, status: "maintained", source: "超级管理员维护" });
-    var channelDate = latest(tables.channel), staffDate = latest(tables.staffCapacity);
-    var channelBatch=latestDaily(tables.channelDay), staffBatch=latestDaily(tables.staffDay);
-    data.sourceDates = { region: cutoff, channel: channelDate, staff: staffDate, daily: {region: dailyCutoff, channel: channelBatch.date, staff: staffBatch.date}, dailyHours: {region: dailyBatch.hour, channel: channelBatch.hour, staff: staffBatch.hour} };
-    if(dailyCutoff && channelBatch.stamp!==dailyBatch.stamp)data.warnings.push("渠道日表与区域日表批次不一致，日数据统一按"+dailyCutoff+(dailyBatch.hour?" "+dailyBatch.hour+"时":"")+"读取，未出现的工号或渠道按0统计");
-    if(dailyCutoff && staffBatch.stamp!==dailyBatch.stamp)data.warnings.push("工号日表与区域日表批次不一致，日数据统一按"+dailyCutoff+(dailyBatch.hour?" "+dailyBatch.hour+"时":"")+"读取，未出现的工号或渠道按0统计");
-    if (channelDate !== cutoff) data.warnings.push("渠道产能表最新日期（" + (channelDate || "无") + "）与区域产能表（" + cutoff + "）不一致，本次按区域表日期读取");
-    if (staffDate !== cutoff) data.warnings.push("工号产能表最新日期（" + (staffDate || "无") + "）与区域产能表（" + cutoff + "）不一致，本次按区域表日期读取");
-    return data;
+  function metadata(){var withRegion=Params.funCode==="wgsc_fetchDashboard"||(Params.funCode==="wgsc_fetchAiSummary"&&Params.view==="overview"&&!text(Params.channelType));var cutoff=withRegion?latest(tables.region):"",dailyBatch=withRegion?latestDaily(tables.regionDay):{date:"",hour:"",stamp:""},dailyCutoff=dailyBatch.date;var channelDate=latest(tables.channel),staffDate=latest(tables.staffCapacity);var channelBatch=latestDaily(tables.channelDay),staffBatch=latestDaily(tables.staffDay);var data={organization:{cityName:"中山市",branches:[],grids:[]},statDate:cutoff,dailyStatDate:dailyCutoff,dailyStatHour:dailyBatch.hour,dailyStamp:dailyBatch.stamp,products:products,targets:[],rows:[],dailyRows:[],periodRows:[],regionRows:[],salesScripts:[],warnings:[],missingCapacityIsZero:true,weekBasis:"rolling7",permission:user,aggregated:true};data.sourceDates={region:cutoff,channel:channelDate,staff:staffDate,daily:{region:dailyCutoff,channel:channelBatch.date,staff:staffBatch.date},dailyHours:{region:dailyBatch.hour,channel:channelBatch.hour,staff:staffBatch.hour}};data.sourceBatches={region:dailyBatch.stamp,channel:channelBatch.stamp,staff:staffBatch.stamp};data.sourceBatchKey=JSON.stringify([staffDate,channelDate,staffBatch.stamp,channelBatch.stamp]);if(withRegion&&!cutoff)data.warnings.push("当前范围没有区域周期产能数据");if(withRegion&&!dailyCutoff)data.warnings.push("当前范围没有区域日产能数据");if(!staffDate)data.warnings.push("当前范围没有工号月源日期，周期数据未知");if(!channelDate)data.warnings.push("当前范围没有渠道月源日期，周期数据未知");if(!staffBatch.stamp)data.warnings.push("当前范围没有工号日源批次，日数据未知");if(!channelBatch.stamp)data.warnings.push("当前范围没有渠道日源批次，日数据未知");var args={cutoff:cutoff},regionClause=scope("branch_company","grid_name",args);var region=cutoff?pagedSql("SELECT branch_company,grid_name,product_name,prod_period_type,SUM(capacity) AS capacity,"+"SUM(CASE WHEN capacity IS NULL OR capacity<0 THEN 1 ELSE 0 END) AS invalid_count,MAX(snapshot_time) AS snapshot_time FROM "+tables.region+" WHERE stat_date=#{cutoff} AND prod_period_type IN ('mon','week','last_mon')"+regionClause+" GROUP BY branch_company,grid_name,product_name,prod_period_type",args,"branch_company,grid_name,product_name,prod_period_type"):[];if(dailyCutoff){var dayArgs={dailyCutoff:dailyBatch.stamp},dayClause=scope("branch_company","grid_name",dayArgs);var dailyRegion=pagedSql("SELECT branch_company,grid_name,product_name,'day' AS prod_period_type,SUM(capacity) AS capacity,"+"SUM(CASE WHEN capacity IS NULL OR capacity<0 THEN 1 ELSE 0 END) AS invalid_count,MAX(snapshot_time) AS snapshot_time FROM "+tables.regionDay+" WHERE "+"("+dailyStamp("stat_date")+")=#{dailyCutoff}"+dayClause+" GROUP BY branch_company,grid_name,product_name",dayArgs,"branch_company,grid_name,product_name");region=region.concat(dailyRegion);}var branches={},grids={};function org(b,g){var excludeNames=["全市","市统筹","未知","中山","中山市","市公司"];if(!b||!g||excludeNames.indexOf(b)>=0||excludeNames.indexOf(g)>=0){return;}branches[b]={branchId:b,branchName:b};if(b!==g&&!/统筹|^(未知|全市|市公司|中山市)$/.test(g)){grids[gridId(b,g)]={gridId:gridId(b,g),gridName:g,branchId:b};}}for(var i=0;i<region.length;i++){var r=region[i];if(Number(r.invalid_count)>0)throw new Error("区域产能包含空值或负数");org(r.branch_company,r.grid_name);data.regionRows.push({branchId:r.branch_company,gridId:gridId(r.branch_company,r.grid_name),level:r.branch_company==="全市"?"city":r.branch_company===r.grid_name&&["未知","市统筹"].indexOf(r.grid_name)<0?"branch":"grid",productId:product(r.product_name).productId,period:r.prod_period_type,production:num(r.capacity),snapshotTime:r.snapshot_time,statDate:r.prod_period_type==="day"?dailyCutoff:cutoff});}var dimensions=[tables.channelInfo,tables.terminal,tables.staff],orgParts=[],orgArgs={};for(i=0;i<dimensions.length;i++)orgParts.push("SELECT DISTINCT branch,grid FROM "+dimensions[i]+" WHERE 1=1"+scope("branch","grid",orgArgs));var orgs=pagedSql("SELECT branch,grid FROM ("+orgParts.join(" UNION ")+") orgs",orgArgs,"branch,grid");for(i=0;i<orgs.length;i++)org(orgs[i].branch,orgs[i].grid);data.organization.branches=Object.keys(branches).sort().map(function(k){return branches[k];});data.organization.grids=Object.keys(grids).sort().map(function(k){return grids[k];});var months=[cutoff,dailyCutoff,staffDate,channelDate,staffBatch.date,channelBatch.date],targetArgs={},targetKeys=[],seenMonths={};for(i=0;i<months.length;i++){var month=months[i].slice(0,7);if(!month||seenMonths[month])continue;seenMonths[month]=true;var monthKey="targetMonth"+i;targetArgs[monthKey]=month;targetArgs[monthKey+"Slash"]=month.replace("-","/");targetKeys.push("#{"+monthKey+"}","#{"+monthKey+"Slash}");}var goals=targetKeys.length?pagedSql("SELECT * FROM "+tables.targets+" WHERE target_month IN ("+targetKeys.join(",")+")"+scope("branch","grid",targetArgs),targetArgs,"id"):[];for(i=0;i<goals.length;i++){r=goals[i];var base=optionalTarget(r.month_base_target),challenge=optionalTarget(r.month_challenge_target),minimum=optionalTarget(r.month_min_target);var goalMonth=text(r.target_month).replace("/","-");var daily=optionalTarget(r.day_base_target);data.targets.push({gridId:gridId(text(r.branch),text(r.grid)),productId:product(r.product_id).productId,target:base,dailyTarget:daily,monthBaseTarget:base,monthChallengeTarget:challenge,monthMinTarget:minimum,dayMinTarget:optionalTarget(r.day_min_target),dayBaseTarget:daily,dayChallengeTarget:optionalTarget(r.day_challenge_target),targetMonth:text(r.target_month).replace("/","-")});}var scripts=pagedSql("SELECT product_id,content,updated_at FROM "+tables.scripts,{},"product_id,id");for(i=0;i<scripts.length;i++)data.salesScripts.push({productId:scripts[i].product_id,content:scripts[i].content,updatedAt:scripts[i].updated_at,status:"maintained",source:"超级管理员维护"});return data;
   }
-  function dashboard() {
-    if (dashboardMemo) return dashboardMemo;
-    var data = metadata();
-    if (!data.statDate && !data.dailyStatDate) { dashboardMemo = data; return data; }
-    var args = {}, detail = ["wgsc_fetchAlerts", "wgsc_fetchChangeAlerts", "wgsc_fetchChannelOptions"].indexOf(Params.funCode) >= 0;
-    var conflictArgs = { cutoff: data.statDate };
-    var conflicts = sql("SELECT 1 AS found FROM " + tables.staffCapacity + " c WHERE c.stat_date=#{cutoff}" +
-      scope("c.branch_company", "c.grid_name", conflictArgs) +
-      " AND EXISTS (SELECT 1 FROM " + tables.staff + " s WHERE s.staff_no=c.staff_no)" +
-      " AND EXISTS (SELECT 1 FROM " + tables.terminal + " t WHERE t.staff_no=c.staff_no) LIMIT 1", conflictArgs, true);
-    if (conflicts.length) throw new Error("工号同时出现在员工与末梢维度，请先修正归属");
-    var relation = capacityQuery(data, detail, args);
-    var condition = " WHERE 1=1";
-    if (detail && text(Params.channel)) { args.selectedChannel = text(Params.channel); condition += " AND channel=#{selectedChannel}"; }
-    if (Params.funCode === "wgsc_fetchAlerts") { args.threshold = num(Params.threshold); condition += " AND production<=#{threshold}"; }
-    var selectedQuery = "SELECT * FROM (" + relation + ") capacity_groups" + condition;
-    if (Params.funCode === "wgsc_fetchAlerts") {
-      // Export comparisons accompany only matched identities. The browser no
-      // longer needs all identities' current/previous capacity records.
-      var history = capacityQuery(data, true, args, ["mon", "last_mon"]);
-      var keys = ["branchId", "gridId", "productName", "channelType", "staffId", "channelCode", "microChannelName", "serviceProvider"];
-      var pivot = "SELECT " + keys.join(",") + "," +
-        "CASE WHEN SUM(CASE WHEN period='mon' THEN 1 ELSE 0 END)>0 THEN SUM(CASE WHEN period='mon' THEN production ELSE 0 END) ELSE NULL END AS monthProduction," +
-        "CASE WHEN SUM(CASE WHEN period='last_mon' THEN 1 ELSE 0 END)>0 THEN SUM(CASE WHEN period='last_mon' THEN production ELSE 0 END) ELSE NULL END AS previousProduction" +
-        " FROM (" + history + ") history_groups GROUP BY " + keys.join(",");
-      selectedQuery = "SELECT selected.*,h.monthProduction,h.previousProduction FROM (" + selectedQuery + ") selected LEFT JOIN (" + pivot +
-        ") h ON " + keys.map(function (key) { return "selected." + key + "=h." + key; }).join(" AND ");
-    }
-    var selected = pagedSql(selectedQuery, args,
-      "branchId,gridId,productName,period,channelType,staffId,channelCode,microChannelName,serviceProvider");
-    if (!detail) selected = fillSummaryZeros(data, selected);
-    function copyRow(row) {
-      var out = {};
-      for (var key in row) if (Object.prototype.hasOwnProperty.call(row, key)) out[key] = row[key];
-      return out;
-    }
-    for (var i = 0; i < selected.length; i++) {
-      var mapped = mapCapacity(selected[i], data.statDate);
-      // Summary rows need no empty identity or nullable dimension fields.
-      var row = detail ? mapped : { branchId: mapped.branchId, gridId: mapped.gridId,
-        productId: mapped.productId, period: mapped.period, production: mapped.production, channelType: mapped.channelType };
-      data.periodRows.push(copyRow(row));
-      if (row.period === "mon") data.rows.push(copyRow(row));
-      if (row.period === "day") { var dailyRow = copyRow(row); dailyRow.date = data.dailyStatDate; data.dailyRows.push(dailyRow); }
-    }
-    if (Params.funCode === "wgsc_fetchDashboard") {
-      data.capacityDiagnostics = categoryDiagnostics(data);
-      for (var di = 0; di < data.capacityDiagnostics.types.length; di++) {
-        var diagnostic = data.capacityDiagnostics.types[di];
-        if (!diagnostic.aggregateRows) data.warnings.push(diagnostic.channelType + "在当前截止日没有可用分类记录，请核对产能日期及维度关联");
-      }
-    }
-    dashboardMemo = data;
-    return data;
+  function dashboard(){if(dashboardMemo)return dashboardMemo;var data=metadata();var args={},detail=["wgsc_fetchAlerts","wgsc_fetchChangeAlerts","wgsc_fetchChannelOptions"].indexOf(Params.funCode)>=0;var relation=capacityQuery(data,detail,args);var condition=" WHERE 1=1";if(detail&&text(Params.channel)){args.selectedChannel=text(Params.channel);condition+=" AND channel=#{selectedChannel}";}if(Params.funCode==="wgsc_fetchAlerts"){args.threshold=num(Params.threshold);condition+=" AND production<=#{threshold}";}var selectedQuery="SELECT * FROM ("+relation+") capacity_groups"+condition;if(Params.funCode==="wgsc_fetchAlerts"){var history=capacityQuery(data,true,args,["mon","last_mon"]);var keys=["branchId","gridId","productName","channelType","staffId","channelCode","microChannelName","serviceProvider"];var pivot="SELECT "+keys.join(",")+","+"CASE WHEN SUM(CASE WHEN period='mon' THEN 1 ELSE 0 END)>0 THEN SUM(CASE WHEN period='mon' THEN production ELSE 0 END) ELSE NULL END AS monthProduction,"+"CASE WHEN SUM(CASE WHEN period='last_mon' THEN 1 ELSE 0 END)>0 THEN SUM(CASE WHEN period='last_mon' THEN production ELSE 0 END) ELSE NULL END AS previousProduction"+" FROM ("+history+") history_groups GROUP BY "+keys.join(",");selectedQuery="SELECT selected.*,h.monthProduction,h.previousProduction FROM ("+selectedQuery+") selected LEFT JOIN ("+pivot+") h ON "+keys.map(function(key){return"selected."+key+"=h."+key;}).join(" AND ");}var selected=pagedSql(selectedQuery,args,"branchId,gridId,productName,period,channelType,staffId,channelCode,microChannelName,serviceProvider");if(!detail)selected=fillSummaryZeros(data,selected);function copyRow(row){var out={};for(var key in row)if(Object.prototype.hasOwnProperty.call(row,key))out[key]=row[key];return out;}for(var i=0;i<selected.length;i++){var mapped=mapCapacity(stampRow(selected[i],data),selected[i].comparisonStatDate);stampRow(mapped,data);var row=detail?mapped:{branchId:mapped.branchId,gridId:mapped.gridId,productId:mapped.productId,period:mapped.period,production:mapped.production,channelType:mapped.channelType,statDate:mapped.statDate,dailyStatDate:mapped.dailyStatDate,dailyStatHour:mapped.dailyStatHour,comparisonStatDate:mapped.comparisonStatDate};data.periodRows.push(copyRow(row));if(row.period==="mon")data.rows.push(copyRow(row));if(row.period==="day"){var dailyRow=copyRow(row);dailyRow.date=row.dailyStatDate;data.dailyRows.push(dailyRow);}}if(Params.funCode==="wgsc_fetchDashboard"){data.capacityDiagnostics=categoryDiagnostics(data);for(var di=0;di<data.capacityDiagnostics.types.length;di++){var diagnostic=data.capacityDiagnostics.types[di];if(!diagnostic.aggregateRows)data.warnings.push(diagnostic.channelType+"在当前截止日没有可用分类记录，请核对产能日期及维度关联");}}dashboardMemo=data;return data;
   }
   function categoryDiagnostics(data) {
-    var types = ["三星+渠道", "直销队伍", "末梢渠道"], diagnostics = [], rawCounts = {};
+    var types = ["三星+渠道", "直销队伍", "末梢渠道", "营业厅"], diagnostics = [], rawCounts = {};
     for (var i = 0; i < types.length; i++) {
       var type = types[i], rows = data.periodRows.filter(function (r) { return r.channelType === type; }), grids = {};
       for (var j = 0; j < rows.length; j++) grids[rows[j].gridId] = true;
-      var item = { channelType: type, aggregateRows: rows.length, coveredGrids: Object.keys(grids).length };
+      var item = stampRow({ channelType: type, aggregateRows: rows.length, coveredGrids: Object.keys(grids).length }, data);
       if (!rows.length) {
-        var star = type === "三星+渠道", table = star ? tables.channel : tables.staffCapacity;
+        var star = sourceKind(type) === "channel", clock = sourceClock(data, type), daily = !clock.statDate;
+        if (!clock.statDate && !clock.dailyStamp) { item.sourceRowsOnDate = null; diagnostics.push(item); continue; }
+        item.statDate = daily ? clock.dailyStatDate : clock.statDate;
+        item.period = daily ? "day" : "mon";
+        var table = daily ? (star ? tables.channelDay : tables.staffDay) : (star ? tables.channel : tables.staffCapacity);
         var dimension = star ? tables.channelInfo : type === "直销队伍" ? tables.staff : tables.terminal;
         var key = star ? "chn_code" : "staff_no", capacityKey = star ? "channel_code" : "staff_no";
-        var args = { cutoff: data.statDate }, condition = " WHERE c.stat_date=#{cutoff}" + scope("c.branch_company", "c.grid_name", args);
+        var args = { cutoff: daily ? clock.dailyStamp : clock.statDate }, condition = " WHERE " + (daily ? "(" + dailyStamp("c.stat_date") + ")" : "c.stat_date") + "=#{cutoff}" + scope("c.branch_company", "c.grid_name", args);
         if (rawCounts[table] === undefined) {
           var raw = sql("SELECT COUNT(*) AS total FROM " + table + " c" + condition, args, true);
           rawCounts[table] = Number(raw[0] && raw[0].total || 0);
@@ -584,7 +387,7 @@ function init() {
         item.sourceRowsOnDate = rawCounts[table];
         var join = " INNER JOIN " + latestDimension(dimension, key) + " d ON c." + capacityKey + "=d." + key;
         var match = sql("SELECT COUNT(*) AS code_matches,SUM(CASE WHEN c.branch_company=d.branch AND c.grid_name=d.grid THEN 1 ELSE 0 END) AS organization_matches" +
-          (star ? ",SUM(CASE WHEN c.branch_company=d.branch AND c.grid_name=d.grid AND d.star_level='三星+' THEN 1 ELSE 0 END) AS star_matches" : "") +
+          (star ? ",SUM(CASE WHEN c.branch_company=d.branch AND c.grid_name=d.grid AND d.star_level='" + (type === "营业厅" ? "营业厅" : "三星+") + "' THEN 1 ELSE 0 END) AS star_matches" : "") +
           " FROM " + table + " c" + join + condition, args, true);
         item.codeMatchedRows = Number(match[0] && match[0].code_matches || 0);
         item.organizationMatchedRows = Number(match[0] && match[0].organization_matches || 0);
@@ -592,8 +395,7 @@ function init() {
       }
       diagnostics.push(item);
     }
-    return { statDate: data.statDate, sourceDates: { region: data.sourceDates.region,
-      channel: data.sourceDates.channel, staff: data.sourceDates.staff }, types: diagnostics };
+    return { statDate: data.statDate, sourceDates: data.sourceDates, sourceBatches: data.sourceBatches, types: diagnostics };
   }
   function populationTotals(data) {
     var args = {}, chosen = selectedGridClause(args, data, "c");
@@ -631,10 +433,9 @@ function init() {
   }
   function channelOptions() {
     var data = metadata(), args = {};
-    if (!(Params.period === "day" ? data.dailyStatDate : data.statDate)) return { channels: [], statDate: "", dailyStatDate: data.dailyStatDate };
     var query = capacityQuery(data, true, args);
     var rows = pagedSql("SELECT DISTINCT channel FROM (" + query + ") channel_groups WHERE channel IS NOT NULL AND channel<>''", args, "channel");
-    return { channels: rows.map(function (r) { return r.channel; }), statDate: Params.period === "day" ? data.dailyStatDate : data.statDate, dailyStatDate: data.dailyStatDate };
+    return sourceResponse({ channels: rows.map(function (r) { return r.channel; }) }, data, Params.period);
   }
   function aiAlertCounts(data) {
     var args = {}, relation = capacityQuery(data, true, args, [Params.period === "day" ? "day" : "mon"]);
@@ -650,10 +451,9 @@ function init() {
     if (rate > 100) throw new Error("日均减少率须为0至100");
     var data = metadata(), args = {};
     selectedGridClause(args, data, "c");
-    if (!data.statDate) return { people: [], channels: [], statDate: "", totals: { people: 0, stars: 0, tail: 0, halls: 0 }, totalSource: "dimension" };
-    var d = new Date(data.statDate + "T00:00:00Z");
-    args.elapsed = d.getUTCDate();
-    args.previousDays = Math.min(args.elapsed, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0)).getUTCDate());
+    var staffDays = dayCounts(data.sourceDates.staff), channelDays = dayCounts(data.sourceDates.channel);
+    args.staffElapsed = staffDays.elapsed; args.staffPreviousDays = staffDays.previous;
+    args.channelElapsed = channelDays.elapsed; args.channelPreviousDays = channelDays.previous;
     args.declineValue = decrease; args.declineRate = rate;
     var relation = capacityQuery(data, true, args);
     var pivot = "SELECT branchId,gridId,productName,channelType,staffId,channelCode,microChannelName,serviceProvider," +
@@ -662,8 +462,10 @@ function init() {
       "SUM(CASE WHEN period='last_mon' THEN production ELSE 0 END) AS previousProduction," +
       "SUM(CASE WHEN period='mon' THEN 1 ELSE 0 END) AS currentCount,SUM(CASE WHEN period='last_mon' THEN 1 ELSE 0 END) AS previousCount" +
       " FROM (" + relation + ") detail_groups GROUP BY branchId,gridId,productName,channelType,staffId,channelCode,microChannelName,serviceProvider";
-    var delta = "(previousProduction/#{previousDays}-currentProduction/#{elapsed})";
-    var ratio = "(" + delta + "/(previousProduction/#{previousDays})*100)";
+    var elapsed = "(CASE WHEN channelType IN ('三星+渠道','营业厅') THEN #{channelElapsed} ELSE #{staffElapsed} END)";
+    var previous = "(CASE WHEN channelType IN ('三星+渠道','营业厅') THEN #{channelPreviousDays} ELSE #{staffPreviousDays} END)";
+    var delta = "(previousProduction*1.0/" + previous + "-currentProduction*1.0/" + elapsed + ")";
+    var ratio = "(" + delta + "/(previousProduction*1.0/" + previous + ")*100)";
     var where = " WHERE currentCount>0 AND previousCount>0 AND previousProduction>0 AND invalidCount=0 AND " +
       delta + ">0 AND " + delta + "+0.000000001>=#{declineValue} AND " + ratio + "+0.000000001>=#{declineRate}";
     if (text(Params.channel)) { args.selectedChannel = text(Params.channel); where += " AND channel=#{selectedChannel}"; }
@@ -672,16 +474,16 @@ function init() {
     var people = [], channels = [];
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i]; r.period = "mon"; r.production = r.currentProduction;
-      var out = mapCapacity(r);
-      out.monthAverage = Number(r.currentProduction) / args.elapsed;
-      out.previousAverage = Number(r.previousProduction) / args.previousDays;
+      var out = stampRow(mapCapacity(r), data), days = dayCounts(out.comparisonStatDate);
+      out.monthAverage = Number(r.currentProduction) / days.elapsed;
+      out.previousAverage = Number(r.previousProduction) / days.previous;
       out.declineValue = out.previousAverage - out.monthAverage;
       out.declineRate = out.declineValue / out.previousAverage * 100;
       (out.channelType === "直销队伍" ? people : channels).push(out);
     }
     function order(a, b) { return b.declineRate - a.declineRate || b.declineValue - a.declineValue || a.gridId.localeCompare(b.gridId); }
     people.sort(order); channels.sort(order);
-    return { people: people, channels: channels, statDate: data.statDate, totals: populationTotals(data), totalSource: "dimension" };
+    return sourceResponse({ people: people, channels: channels, totals: populationTotals(data), totalSource: "dimension" }, data, "month");
   }
   function resultPage(result) {
     if (["wgsc_fetchAlerts", "wgsc_fetchChangeAlerts"].indexOf(Params.funCode) < 0) return result;

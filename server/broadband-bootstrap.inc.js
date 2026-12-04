@@ -36,7 +36,7 @@ function init() {
     return s;
   }
   var tables = {
-    region: 'app_open_api_c003_wgsc_region_capacity_1', channel: 'app_open_api_c001_wgsc_chn_capacity_1',
+    channel: 'app_open_api_c001_wgsc_chn_capacity_1',
     staffCapacity: 'app_open_api_c003_wgsc_staff_capacity_1', channelInfo: 'app_open_api_c003_wgsc_chn_level_1', staff: 'app_open_api_c003_wgsc_staff_1'
   };
   var user;
@@ -62,10 +62,6 @@ function init() {
     if (user.role === 'grid') { args.authGrid = user.gridName; s += ' AND ' + grid + '=#{authGrid}'; }
     return s;
   }
-  function latest(table) {
-    var args = {}, rows = sql('SELECT MAX(stat_date) AS stat_date FROM ' + table + ' WHERE 1=1' + scope('branch_company', 'grid_name', args), args, true);
-    return rows[0] && rows[0].stat_date ? date(rows[0].stat_date) : '';
-  }
   function latestDimension(table, key) { return '(SELECT d.* FROM ' + table + ' d INNER JOIN (SELECT ' + key + ',MAX(id) AS latest_id FROM ' + table + ' GROUP BY ' + key + ') newest ON d.id=newest.latest_id)'; }
   function pagedSql(query, args, order) {
     var result = [], size = 1000;
@@ -80,7 +76,7 @@ function init() {
   try {
     if (['wgsc_bbOverview', 'wgsc_bbRegions', 'wgsc_bbDetails'].indexOf(text(Params.funCode)) < 0) throw new Error('非法调用');
     user = authenticate();
-    var api = createBroadbandGateway({ params: Params, user: user, tables: tables, text: text, date: date, formatDate: formatDate, latest: latest,
+    var api = createBroadbandGateway({ params: Params, user: user, tables: tables, text: text, date: date, formatDate: formatDate,
       sql: sql, scope: scope, latestDimension: latestDimension, pagedSql: pagedSql });
     var handlers = { wgsc_bbOverview: api.overview, wgsc_bbRegions: api.regions, wgsc_bbDetails: api.details };
     result('0', '成功', handlers[Params.funCode]());

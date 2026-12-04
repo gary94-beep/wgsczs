@@ -11,14 +11,14 @@ export function createTeamControlEngine() {
     var average=month===null||!days?null:month/days,previousAverage=previous===null||!previousDays?null:previous/previousDays;
     var difference=average===null||previousAverage===null?null:average-previousAverage;
     var rate=difference===null||previousAverage===0?null:difference/previousAverage*100;
-    return {month:month,previous:previous,monthAverage:average,previousAverage:previousAverage,changeValue:difference,changeRate:rate,
+    return {statDate:date,month:month,previous:previous,monthAverage:average,previousAverage:previousAverage,changeValue:difference,changeRate:rate,
       low:p.metricMode==='change'?null:month!==null&&month<=p.threshold,change:p.metricMode==='low'?null:difference!==null&&difference<0&&rate!==null&&-rate+1e-9>=p.declineRate&&-difference+1e-9>=p.declineValue,
       unit:value&&value.unit||'户',productId:p.productId,productName:value&&value.productName||p.productId};
   }
   function role(record){return record.isOwn&&record.role==='商企经理1'?'商企经理':record.role;}
   function category(record){if(record.isOwn)return 'own';if(record.role==='营业厅')return 'halls';if(record.role==='三星+渠道'||record.role==='3星+渠道')return 'stars';if(record.role==='末梢渠道')return 'tail';return 'people';}
-  function enrich(record,p,date){var out={};for(var k in record)out[k]=record[k];out.rawRole=record.role;out.role=role(record);out.team=category(record);out.metric=metric(record,p,date);return out;}
-  function stats(list,known,mode){var low=0,change=0;for(var i=0;i<list.length;i++){if(list[i].metric.low)low++;if(list[i].metric.change)change++;}
+  function enrich(record,p,date){var out={};for(var k in record)out[k]=record[k];out.rawRole=record.role;out.role=role(record);out.team=category(record);out.metric=metric(record,p,Object.prototype.hasOwnProperty.call(record,'statDate')?record.statDate:date);return out;}
+  function stats(list,known,mode){known=known&&list.every(function(r){return r.metric.month!==null;});var low=0,change=0;for(var i=0;i<list.length;i++){if(list[i].metric.low)low++;if(list[i].metric.change)change++;}
     return {total:list.length,low:known&&mode!=='change'?low:null,change:known&&mode!=='low'?change:null,lowRate:known&&mode!=='change'&&list.length?low/list.length*100:null,changeRate:known&&mode!=='low'&&list.length?change/list.length*100:null};}
   function copyTeam(t,s){return {id:t.id,name:t.name,unit:t.unit,icon:t.icon,total:s.total,low:s.low,change:s.change,lowRate:s.lowRate,changeRate:s.changeRate};}
   function build(records,params,options){

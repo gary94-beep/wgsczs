@@ -3,7 +3,7 @@ import {createBroadbandEngine} from '../utils/broadband.js'
 const engine=createBroadbandEngine()
 async function context(params) {
   const data=await mockFetchDashboard({phone:params.phone})
-  const clock=engine.calendar(params.statDate||data.statDate)
+  const clock=engine.calendar(params.sourceStatDate||data.statDate)
   const grids=data.organization.grids.map(grid=>({branch:data.organization.branches.find(b=>b.branchId===grid.branchId)?.branchName||grid.branchId,grid:grid.gridName}))
   const selected=grids.filter(g=>(!params.branch||g.branch===params.branch)&&(!params.grid||g.grid===params.grid))
   if((params.branch||params.grid)&&!selected.length) throw new Error('当前演示权限范围内没有该组织')

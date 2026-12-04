@@ -120,12 +120,12 @@
         <UsageLogExport :permission="user" :token="token" />
       </template>
       <template v-else-if="stage === 'overview'">
-        <div class="overview-module-top"><header class="overview-module-heading"><div class="overview-module-row"><h2>生产总览</h2><div class="overview-module-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ scopeName }}</span><span>{{ overviewPeriod==='day'?'日数据截至':'月数据截至' }} {{ overviewPeriod==='day'?dailyLabel(dashboard):dashboard.statDate||'暂无' }}</span><em v-if="isMock">示意数据</em></div><button type="button" class="overview-module-refresh" :disabled="loading" @click="refreshDashboard" aria-label="刷新生产总览">↻<small>刷新</small></button></div></header></div>
+        <div class="overview-module-top"><header class="overview-module-heading"><div class="overview-module-row"><h2>生产总览</h2><div class="overview-module-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ scopeName }}</span><span>{{ overviewPeriod==='day'?'日数据截至':'月数据截至' }} {{ overviewPeriod==='day'?dailyLabel(selectedCapacityClock):selectedCapacityClock.statDate||'暂无' }}</span><em v-if="isMock">示意数据</em></div><button type="button" class="overview-module-refresh" :disabled="loading" @click="refreshDashboard" aria-label="刷新生产总览">↻<small>刷新</small></button></div></header></div>
         <section class="overview-controls" aria-label="生产类型和数据来源">
           <ChannelTypeFilter v-model="selectedChannelType" @update:model-value="selectedChannel = ''" />
           <div class="overview-source-tags"><span class="overview-source-capacity"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0M4 18c0 4 16 4 16 0"/></svg>产能 · 系统取数</span><span v-if="!selectedChannelType" class="overview-source-target"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-10m-5 0h5v5"/></svg>目标 · 市公司导入</span></div>
         </section>
-        <ProductionBoard v-model:period="overviewPeriod" :items="overview" :scope="scopeName" :stat-date="dashboard.statDate" :daily-stat-date="dashboard.dailyStatDate" :daily-stat-hour="dashboard.dailyStatHour" :demo="isMock"
+        <ProductionBoard v-model:period="overviewPeriod" :items="overview" :scope="scopeName" :stat-date="selectedCapacityClock.statDate" :daily-stat-date="selectedCapacityClock.dailyStatDate" :daily-stat-hour="selectedCapacityClock.dailyStatHour" :demo="isMock"
           :show-targets="!selectedChannelType" :clickable="user.role !== 'grid'" @open="openProduct" />
         <!-- AI 分析结果 -->
         <section v-if="aiAnalysis.loading || aiAnalysis.error || aiAnswerOverview" class="ai-analysis-card">
@@ -143,7 +143,7 @@
           </div>
           <p class="production-cutoff">{{ capacityCutoffLabel }}<span v-if="isMock"> · 演示数据</span></p>
           <CapacityCard :show-targets="!selectedChannelType" v-for="item in overview" :key="item.productId"
-            :title="item.productName" :item="item" :unit="item.unit" :product-id="item.productId" :stat-date="dashboard.statDate"
+            :title="item.productName" :item="item" :unit="item.unit" :product-id="item.productId" :stat-date="selectedCapacityClock.statDate"
             :icon="productIcon(item.productId)" :clickable="user.role !== 'grid'" @open="openProduct(item.productId)" />
         </section>
       </template>
@@ -155,14 +155,14 @@
         </header>
         <p class="production-cutoff">{{ capacityCutoffLabel }}<span v-if="isMock"> · 演示数据</span></p>
         <CapacityCard :show-targets="!selectedChannelType" :title="'全市' + selectedProduct?.productName"
-          :item="cityMetric" :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="dashboard.statDate"
+          :item="cityMetric" :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="selectedCapacityClock.statDate"
           :icon="productIcon(selectedProductId)" :clickable="false" />
         <section class="drill-list">
           <div class="section-head">
             <h2>分公司产能</h2><span>{{ branchMetrics.length }} 个</span>
           </div>
           <CapacityCard :show-targets="!selectedChannelType" v-for="item in branchMetrics" :key="item.branchId"
-            :title="item.branchName" :item="item" :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="dashboard.statDate"
+            :title="item.branchName" :item="item" :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="selectedCapacityClock.statDate"
             @open="openBranch(item.branchId)" />
         </section>
       </template>
@@ -185,14 +185,14 @@
         </section>
         <CapacityCard :show-targets="!selectedChannelType"
           :title="selectedBranch?.branchName + selectedProduct?.productName" :item="branchMetric"
-          :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="dashboard.statDate" :icon="productIcon(selectedProductId)"
+          :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="selectedCapacityClock.statDate" :icon="productIcon(selectedProductId)"
           :clickable="false" />
         <section class="drill-list">
           <div class="section-head">
             <h2>网格产能</h2><span>{{ gridMetrics.length }} 个</span>
           </div>
           <CapacityCard :show-targets="!selectedChannelType" v-for="item in gridMetrics" :key="item.gridId"
-            :title="item.gridName" :item="item" :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="dashboard.statDate"
+            :title="item.gridName" :item="item" :unit="selectedProduct?.unit" :product-id="selectedProductId" :stat-date="selectedCapacityClock.statDate"
             :clickable="false" />
         </section>
       </template>
@@ -249,7 +249,7 @@
             <label v-if="isChangeAlert" class="monitor-filter">日均减少值（{{ activeProduct?.unit }}/日）<input v-model.number="declineValue" type="number" min="0" step="0.1" aria-label="日均减少值" /></label>
             <div v-if="isChangeAlert" class="monitor-readonly"><span>统计周期</span><strong>本月与上月同期</strong></div>
           </div>
-          <p class="alert-data-date" style="color:#7188a0;font-size:12px;margin:12px 0 0">数据截至 {{ !isChangeAlert && alertPeriod === 'day' ? dailyLabel(dashboard) : dashboard.statDate || '暂无' }}</p><div class="filter-footer"><small v-if="isChangeAlert">日均下降 ≥ {{ declineRate }}%，且减少 ≥ {{ declineValue }} {{ activeProduct?.unit }}/日</small><small v-else>{{ tab === 'people' ? '直销人员' : '渠道合计' }}产能 ≤ {{ cleanThreshold }} {{
+          <p class="alert-data-date" style="color:#7188a0;font-size:12px;margin:12px 0 0">数据截至 {{ alertCutoffLabel }}</p><div class="filter-footer"><small v-if="isChangeAlert">日均下降 ≥ {{ declineRate }}%，且减少 ≥ {{ declineValue }} {{ activeProduct?.unit }}/日</small><small v-else>{{ tab === 'people' ? '直销人员' : '渠道合计' }}产能 ≤ {{ cleanThreshold }} {{
             activeProduct?.unit }}，0 为零产</small><div class="filter-actions"><button type="button" @click="applyFilters">筛选</button><button type="button" class="alert-export" :disabled="!alertResult || alertLoading || loading || exportBusy" title="导出当前筛选条件下全部预警分类" @click="exportAlerts"><i class="export-alert-icon" :style="exportIconStyle" aria-hidden="true"></i>{{ exportBusy ? '导出中' : '导出Excel' }}</button></div></div>
         </section>
         <p v-if="alertLoading" aria-live="polite">正在查询预警...</p>
@@ -329,7 +329,7 @@
         <BroadbandRollout :permission="user" :token="token" :navigation-state="rolloutNavigation" @navigation-change="rolloutNavigation=$event" />
       </template>
       <template v-else-if="stage === 'broadband'">
-        <BroadbandAnalysis :navigation-state="broadbandNavigation" @navigation-change="broadbandNavigation = $event" @back-to-workbench="goWorkbench" :permission="user" :organization="dashboard.organization" :stat-date="dashboard.statDate" :scope="scopeName" :token="token" />
+        <BroadbandAnalysis :navigation-state="broadbandNavigation" @navigation-change="broadbandNavigation = $event" @back-to-workbench="goWorkbench" :permission="user" :organization="dashboard.organization" :stat-date="selectedCapacityClock.statDate" :scope="scopeName" :token="token" />
       </template>
       <nav v-if="stage !== 'workbench'" class="bottom-nav" aria-label="主导航"><button type="button"
           :class="{ active: stage === 'campus' }" @click="goWorkbench"><i class="bottom-icon bottom-home"
@@ -392,7 +392,7 @@ import UsageLogExport from './components/UsageLogExport.vue'
 import {createUsageTracker,notifyUsageExport} from './utils/usageTracking.js'
 import {recordUsageEvents} from './api/usageLogs.js'
 import teamUsersIcon from './assets/ui-icons/users-round.svg'
-import { buildCapacityMetric } from './utils/capacityMetrics.js'
+import { buildCapacityMetric, capacityClock } from './utils/capacityMetrics.js'
 import { parseCsv, parseExcelFile, normalizeCapacityRows, downloadCsv, ensureXlsx } from './utils/imports/helpers.js'
 import { channelInfoRows, channelInfoTemplateCsv } from './utils/imports/channelInfo.js'
 import { terminalInfoRows, terminalInfoTemplateCsv } from './utils/imports/terminalInfo.js'
@@ -424,7 +424,7 @@ const dataImportIconStyle = { '--import-icon': `url(${JSON.stringify(uploadIcon)
 // ==================== 全局状态 ====================
 const exportBusy = ref(false)
 const alertSnapshot = ref(null)
-const overviewPeriod = ref('month')
+const overviewPeriod = ref('day')
 const page = ref('login')
 const sessionChecking=ref(true),logoutBusy=ref(false)
 let sessionVersion=0,sessionValidation=null
@@ -470,6 +470,7 @@ const monitorGridId = ref('')
 const monitorProductId = ref('')
 const selectedChannel = ref('')
 const selectedChannelType = ref('')
+const selectedCapacityClock=computed(()=>capacityClock(dashboard,selectedChannelType.value))
 const threshold = ref(1)
 const alertPeriod = ref('month')
 const tab = ref('people')
@@ -688,7 +689,7 @@ async function loadAiAnalysis(statDate) {
   aiAnalysis.loading = true
   aiAnalysis.error = ''
   try {
-    const data = await fetchAiAnalysis({ statDate, phone: user.phone, channelType: selectedChannelType.value || '' }, token.value)
+    const data = await fetchAiAnalysis({ statDate: selectedCapacityClock.value.statDate || statDate, phone: user.phone, channelType: selectedChannelType.value || '' }, token.value)
     if(requestToken!==token.value || attempt!==sessionVersion)return
     const map = {}
     for (const row of (data?.rows || [])) {
@@ -706,7 +707,7 @@ function metric(productId, gridIds, scope = null) {
 }
 function gridsOf(branchId) { return dashboard.organization.grids.filter(item => item.branchId === branchId).map(item => item.gridId) }
 const scopeGridIds = computed(() => user.role === 'city' ? dashboard.organization.grids.map(item => item.gridId) : user.role === 'grid' ? [user.gridId] : gridsOf(user.branchId))
-const capacityCutoffLabel=computed(()=>dailyDate(dashboard)!==dashboard.statDate ? `日数据截至 ${dailyLabel(dashboard)} · 月/周数据截至 ${dashboard.statDate || '暂无'}` : `数据截止 ${dailyLabel(dashboard)}`)
+const capacityCutoffLabel=computed(()=>dailyDate(selectedCapacityClock.value)!==selectedCapacityClock.value.statDate ? `日数据截至 ${dailyLabel(selectedCapacityClock.value)} · 月数据截至 ${selectedCapacityClock.value.statDate || '暂无'}` : `数据截止 ${dailyLabel(selectedCapacityClock.value)}`)
 const overview = computed(() => dashboard.products.map(item => ({ ...item, ...metric(item.productId, scopeGridIds.value, { level: user.role, id: user.role === 'grid' ? user.gridId : user.branchId }) })))
 const cityMetric = computed(() => metric(selectedProductId.value, scopeGridIds.value, { level: 'city' }))
 const branchMetric = computed(() => metric(selectedProductId.value, gridsOf(selectedBranchId.value), { level: 'branch', id: selectedBranchId.value }))
@@ -717,6 +718,7 @@ const monitorGrids = computed(() => dashboard.organization.grids.filter(item => 
 const monitorGridIds = computed(() => monitorGridId.value ? [monitorGridId.value] : monitorGrids.value.map(item => item.gridId))
 const monitorScopeLabel = computed(() => monitorGridId.value ? gridName(monitorGridId.value) : monitorBranchId.value ? dashboard.organization.branches.find(item => item.branchId === monitorBranchId.value)?.branchName : scopeName.value)
 
+const alertCutoffLabel=computed(()=>{const clock=capacityClock(alertResult.value||dashboard,['people','tail'].includes(tab.value)?'直销队伍':'三星+渠道');return !isChangeAlert.value&&alertPeriod.value==='day'?dailyLabel(clock):clock.statDate||'暂无'})
 const lowPeople = computed(() => alertResult.value?.people || [])
 const lowChannels = computed(() => alertResult.value?.channels || [])
 
@@ -764,7 +766,7 @@ const browserNavigation=createBrowserNavigation({onExitHint:()=>showToast('再�
  selectedChannel.value=state.stage==='alerts'?'':state.channel||'';selectedChannelType.value=state.channelType||'';tab.value=state.tab||'people'
  alertMode.value=state.alertMode||'low';monitorBranchId.value=state.monitorBranch||'';monitorGridId.value=state.monitorGrid||'';monitorProductId.value=state.monitorProduct||''
  alertPeriod.value=state.period||'month';threshold.value=state.threshold??1;declineRate.value=state.declineRate??30;declineValue.value=state.declineValue??5
- rolloutNavigation.value=state.rollout||null;overviewPeriod.value=state.overviewPeriod||'month';broadbandNavigation.value=state.broadband||null;teamNavigation.value=state.teamControl||null;stage.value=state.stage
+ rolloutNavigation.value=state.rollout||null;overviewPeriod.value=state.overviewPeriod||'day';broadbandNavigation.value=state.broadband||null;teamNavigation.value=state.teamControl||null;stage.value=state.stage
  await nextTick();window.scrollTo(0,0)
 }})
 provide('wgsc-browser-navigation',{back:()=>browserNavigation.back()})
@@ -781,7 +783,7 @@ watch(()=>JSON.stringify(navigationSnapshot()),()=>{
 onUnmounted(()=>browserNavigation.dispose())
 function scrollTop() { window.scrollTo(0, 0) }
 function goWorkbench() { stage.value = 'workbench'; scrollTop() }
-function goOverview() { stage.value = 'overview'; selectedProductId.value = ''; selectedBranchId.value = ''; selectedGridId.value = ''; scrollTop() }
+function goOverview() { overviewPeriod.value='day';stage.value = 'overview'; selectedProductId.value = ''; selectedBranchId.value = ''; selectedGridId.value = ''; scrollTop() }
 function goProduct() { stage.value = user.role === 'city' ? 'branches' : user.role === 'branch' ? 'grids' : 'overview'; selectedBranchId.value = user.role === 'city' ? '' : user.branchId; selectedGridId.value = ''; scrollTop() }
 function goBranch() { stage.value = 'grids'; selectedGridId.value = ''; scrollTop() }
 function openProduct(id) { if(user.role === 'grid')return;selectedProductId.value = id; selectedBranchId.value = user.role === 'city' ? '' : user.branchId; selectedGridId.value = user.role === 'grid' ? user.gridId : ''; selectedChannel.value = ''; threshold.value = 1; tab.value = 'people'; stage.value = user.role === 'city' ? 'branches' : 'grids'; scrollTop() }
@@ -866,7 +868,7 @@ function resetLocalSession(clearStored=true) {
  aiAnalysis.byScope={};aiAnalysis.error='';aiAnalysis.loading=false
  selectedProductId.value='';selectedBranchId.value='';selectedGridId.value='';selectedChannel.value='';selectedChannelType.value='';broadbandNavigation.value=null;rolloutNavigation.value=null;teamNavigation.value=null
  Object.assign(user,{name:'',phone:'',role:'',branchId:'',branchName:'',gridId:'',gridName:'',cityName:'',isSuperAdmin:false})
- Object.assign(dashboard,{organization:{cityName:'',branches:[],grids:[]},statDate:'',missingCapacityIsZero:false,dailyStatDate:undefined,dailyStatHour:'',rows:[],dailyRows:[],targets:[],products:[],regionRows:undefined,periodRows:[],salesScripts:[]})
+ Object.assign(dashboard,{organization:{cityName:'',branches:[],grids:[]},statDate:'',missingCapacityIsZero:false,dailyStatDate:undefined,dailyStatHour:'',rows:[],dailyRows:[],targets:[],products:[],sourceDates:undefined,sourceBatches:undefined,regionRows:undefined,periodRows:[],salesScripts:[]})
 }
 function expireSession(event) {
  if(event?.requestToken && event.requestToken!==token.value)return
@@ -933,6 +935,8 @@ async function loadDashboard() {
   const data = await fetchDashboard({ phone: user.phone }, token.value)
   if(requestToken!==token.value || attempt!==sessionVersion)throw cancelledSession()
   dashboard.organization = data.organization || { cityName: '', branches: [], grids: [] }
+  dashboard.sourceDates = data.sourceDates
+  dashboard.sourceBatches = data.sourceBatches
   dashboard.statDate = data.statDate || ''
   dashboard.dailyStatDate = data.dailyStatDate ?? data.statDate ?? ''
   dashboard.dailyStatHour = data.dailyStatHour ?? ''

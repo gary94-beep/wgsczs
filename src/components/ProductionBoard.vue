@@ -17,7 +17,7 @@ import giftIcon from '../assets/product-icons/gift.svg'
 import smartphoneIcon from '../assets/product-icons/smartphone.svg'
 import wifiIcon from '../assets/product-icons/wifi.svg'
 import buildingIcon from '../assets/product-icons/building-2.svg'
-const props = defineProps({ items: { type: Array, default: () => [] }, clickable: { type: Boolean, default: true }, scope: String, statDate: String, dailyStatDate: String, dailyStatHour: String, demo: Boolean, showTargets: { type: Boolean, default: true }, period: { type: String, default: 'month' } })
+const props = defineProps({ items: { type: Array, default: () => [] }, clickable: { type: Boolean, default: true }, scope: String, statDate: String, dailyStatDate: String, dailyStatHour: String, demo: Boolean, showTargets: { type: Boolean, default: true }, period: { type: String, default: 'day' } })
 defineEmits(['open', 'update:period'])
 const periods = [{ id: 'day', label: '日' }, { id: 'month', label: '月' }]
 const value = item => props.period === 'day' ? item.daily : item

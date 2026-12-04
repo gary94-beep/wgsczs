@@ -172,15 +172,13 @@ function createBroadbandEngine() {
 }
 
 function createBroadbandGateway(deps) {
-  var Params=deps.params,user=deps.user,tables=deps.tables,text=deps.text,date=deps.date,formatDate=deps.formatDate,latest=deps.latest,sql=deps.sql,scope=deps.scope,latestDimension=deps.latestDimension,pagedSql=deps.pagedSql;
+  var Params=deps.params,user=deps.user,tables=deps.tables,text=deps.text,date=deps.date,formatDate=deps.formatDate,sql=deps.sql,scope=deps.scope,latestDimension=deps.latestDimension,pagedSql=deps.pagedSql;
   // New tables are read only when a broadband endpoint is requested.
   var bbTables = {
     staffRoles: "app_open_api_c001_wgsc_stf_bb_target_m_1",
     contractor: "app_open_api_c002_wgsc_area_contractor_1"
   };
   function bbContext() {
-    var statDate = text(Params.statDate) ? date(Params.statDate) : latest(tables.region);
-    if (!statDate) throw new Error('当前权限范围暂无产能日期');
     var branch = text(Params.branch), grid = text(Params.grid);
     if (branch.length > 64 || grid.length > 64) throw new Error('组织筛选参数过长');
     if (user.role !== 'city') {
@@ -192,9 +190,14 @@ function createBroadbandGateway(deps) {
       grid = user.gridName;
     }
     if (grid && !branch) throw new Error('请选择网格所属分公司');
+    // Generic statDate comes from the regional dashboard, not these source tables.
+    var dates = bbDates({ branch: branch, grid: grid, args: { bbProduct: '手宽新增' } });
+    return bbClockContext({branch:branch,grid:grid,dates:dates},dates.statDate);
+  }
+  function bbClockContext(ctx,statDate) {
     var engine = createBroadbandEngine(), clock = engine.calendar(statDate);
     var previousWeek = new Date(statDate + 'T00:00:00Z'); previousWeek.setUTCDate(previousWeek.getUTCDate() - 7);
-    return { engine: engine, clock: clock, branch: branch, grid: grid,
+    return { engine: engine, clock: clock, branch: ctx.branch, grid: ctx.grid, dates: ctx.dates,
       args: { bbDate: statDate, bbPreviousWeek: formatDate(previousWeek), bbProduct: '手宽新增', bbMonth: clock.month,
         bbMonthSlash: clock.month.replace('-', '/'), bbMonthCompact: clock.month.replace('-', ''), bbMonthChinese: String(Number(clock.month.slice(5))) + '月', bbMonthChinesePadded: clock.month.slice(5) + '月' } };
   }
@@ -260,21 +263,36 @@ function createBroadbandGateway(deps) {
       var rows = sql('SELECT MAX(stat_date) AS stat_date FROM ' + tables[names[i]] +
         " WHERE product_name=#{bbProduct} AND prod_period_type='mon'" + bbScope(ctx, 'branch_company', 'grid_name', args), args, true);
       sources[names[i]] = rows[0] && rows[0].stat_date ? date(rows[0].stat_date) : '';
-      if (sources[names[i]] !== ctx.clock.statDate) warnings.push((i ? '工号' : '渠道') + '手宽最新日期为' + (sources[names[i]] || '无记录') + '，本次按' + ctx.clock.statDate + '读取，当前月份缺失产能记录按零产计，请核对取数日期');
     }
-    return { sources: sources, warnings: warnings };
+    if (!sources.channel || !sources.staffCapacity) throw new Error('渠道或工号手宽月数据尚未就绪，请待数据同步完成后刷新');
+    var categoryId=text(Params.categoryId),source=categoryId==='contractors'||categoryId==='stars'?'channel':'staffCapacity';
+    var chosen=categoryId?sources[source]:sources.channel, pinned=text(Params.sourceStatDate);
+    if(pinned){
+      if(!categoryId)throw new Error('导出时请选择队伍类别');
+      args.bbPinnedDate=date(pinned);
+      var snapshots=sql('SELECT MAX(stat_date) AS stat_date FROM '+tables[source]+
+        " WHERE product_name=#{bbProduct} AND prod_period_type='mon' AND stat_date=#{bbPinnedDate}"+bbScope(ctx,'branch_company','grid_name',args),args,true);
+      chosen=snapshots[0]&&snapshots[0].stat_date?date(snapshots[0].stat_date):'';
+      if(!chosen)throw new Error('该队伍的统计批次已更新，请刷新后重新导出');
+    }
+    var mixed=sources.channel!==sources.staffCapacity;
+    if(mixed&&!categoryId)warnings.push('工号与渠道数据日期不同，各类队伍按对应源表日期统计，目标月份和时序分别计算');
+    return {statDate:chosen,sources:sources,warnings:warnings,mixed:!categoryId&&mixed,
+      label:!categoryId&&mixed?'工号 '+sources.staffCapacity+' · 渠道 '+sources.channel:chosen};
   }
+
   function bbBase(ctx) {
     return { statDate: ctx.clock.statDate, clock: ctx.clock, scope: { branch: ctx.branch, grid: ctx.grid }, demo: false,
-      missingPolicy: 'known-reference-no-record-is-zero' };
+      dateLabel:ctx.dates.label,mixedDates:ctx.dates.mixed,sourceDates: ctx.dates.sources, warnings: ctx.dates.warnings, missingPolicy: 'known-reference-no-record-is-zero' };
   }
   function bbOverview() {
-    var ctx = bbContext(), result = bbBase(ctx), dates = bbDates(ctx);
-    result.sourceDates = dates.sources; result.warnings = dates.warnings; result.categories = [];
+    var ctx = bbContext(), result = bbBase(ctx);
+    result.categories = [];
     for (var i = 0; i < ctx.engine.categories.length; i++) {
-      var item = ctx.engine.categories[i];
+      var item = ctx.engine.categories[i],source=item.id==='contractors'||item.id==='stars'?'channel':'staffCapacity';
+      var itemCtx=bbClockContext(ctx,ctx.dates.sources[source]);
       result.categories.push({ id: item.id, name: item.name, unit: item.unit, cadence: item.cadence, icon: item.icon,
-        stats: ctx.engine.summarize(bbRows(ctx, item.id), ctx.clock) });
+        statDate:itemCtx.clock.statDate,clock:itemCtx.clock,stats: itemCtx.engine.summarize(bbRows(itemCtx, item.id), itemCtx.clock) });
     }
     return result;
   }
@@ -338,7 +356,7 @@ function init() {
     return s;
   }
   var tables = {
-    region: 'app_open_api_c003_wgsc_region_capacity_1', channel: 'app_open_api_c001_wgsc_chn_capacity_1',
+    channel: 'app_open_api_c001_wgsc_chn_capacity_1',
     staffCapacity: 'app_open_api_c003_wgsc_staff_capacity_1', channelInfo: 'app_open_api_c003_wgsc_chn_level_1', staff: 'app_open_api_c003_wgsc_staff_1'
   };
   var user;
@@ -364,10 +382,6 @@ function init() {
     if (user.role === 'grid') { args.authGrid = user.gridName; s += ' AND ' + grid + '=#{authGrid}'; }
     return s;
   }
-  function latest(table) {
-    var args = {}, rows = sql('SELECT MAX(stat_date) AS stat_date FROM ' + table + ' WHERE 1=1' + scope('branch_company', 'grid_name', args), args, true);
-    return rows[0] && rows[0].stat_date ? date(rows[0].stat_date) : '';
-  }
   function latestDimension(table, key) { return '(SELECT d.* FROM ' + table + ' d INNER JOIN (SELECT ' + key + ',MAX(id) AS latest_id FROM ' + table + ' GROUP BY ' + key + ') newest ON d.id=newest.latest_id)'; }
   function pagedSql(query, args, order) {
     var result = [], size = 1000;
@@ -382,7 +396,7 @@ function init() {
   try {
     if (['wgsc_bbOverview', 'wgsc_bbRegions', 'wgsc_bbDetails'].indexOf(text(Params.funCode)) < 0) throw new Error('非法调用');
     user = authenticate();
-    var api = createBroadbandGateway({ params: Params, user: user, tables: tables, text: text, date: date, formatDate: formatDate, latest: latest,
+    var api = createBroadbandGateway({ params: Params, user: user, tables: tables, text: text, date: date, formatDate: formatDate,
       sql: sql, scope: scope, latestDimension: latestDimension, pagedSql: pagedSql });
     var handlers = { wgsc_bbOverview: api.overview, wgsc_bbRegions: api.regions, wgsc_bbDetails: api.details };
     result('0', '成功', handlers[Params.funCode]());
