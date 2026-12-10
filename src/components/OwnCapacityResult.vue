@@ -2,13 +2,13 @@
   <article class="own-result">
     <header class="own-heading"><span class="own-avatar" aria-hidden="true"><img :src="personIcon" alt="" /></span><div><h3>{{ item.name }}</h3><div class="identity-meta"><span class="own-role">{{ item.role || '自有人员' }}</span><span class="code">{{ item.code }}</span></div><p>{{ item.branchId }} · {{ item.gridId?.split('::').slice(1).join('::') }}</p></div></header>
     <div class="total-heading"><strong>本人＋所管对象总产能</strong><span>工号、渠道编码分别去重</span></div>
-    <div class="table-wrap"><table><thead><tr><th>产品</th><th>当日</th><th>本月</th><th>上月同期</th></tr></thead><tbody><template v-for="value in item.values" :key="value.productId"><tr><th>{{ value.productName }}</th><td>{{ format(value.day) }}<small>{{ value.unit }}</small></td><td class="month">{{ format(value.month) }}<small>{{ value.unit }}</small></td><td>{{ format(value.previous) }}<small>{{ value.unit }}</small></td></tr><tr class="comparison"><td colspan="4" :class="{down:change(value)<0,up:change(value)>0}">{{ comparison(value) }}</td></tr></template></tbody></table></div>
-    <details open class="own-details"><summary>本人及所管明细 <span>{{ item.children?.length || 0 }} 个对象</span></summary>
+    <div class="table-wrap"><table><thead><tr><th>产品</th><th>当日</th><th>本月</th><th>上月同期</th></tr></thead><tbody><template v-for="value in item.values" :key="value.productId"><tr><th>{{ television ? value.productName.replace(/^129\+\s*/,'') : value.productName }}</th><td>{{ format(value.day) }}<small>{{ value.unit }}</small></td><td class="month">{{ format(value.month) }}<small>{{ value.unit }}</small></td><td>{{ format(value.previous) }}<small>{{ value.unit }}</small></td></tr><tr class="comparison"><td colspan="4" :class="{down:change(value)<0,up:change(value)>0}">{{ comparison(value) }}</td></tr></template></tbody></table></div>
+    <details :open="!television" class="own-details"><summary>本人及所管明细 <span>{{ item.children?.length || 0 }} 个对象</span></summary>
       <section v-for="child in item.children" :key="child.key" class="child-card">
         <header><strong>{{ child.name }}</strong><span class="relation" :class="{'relation-self':child.relation === '本人','relation-channel':child.entityType === 'channel'}">{{ child.relation }}</span></header>
         <div class="identity-meta"><span :class="child.relation === '本人' ? 'own-role' : 'child-role'">{{ child.role || (child.entityType === 'channel' ? '渠道' : '人员') }}</span><span class="code">{{ child.code }}</span></div>
         <p class="child-location">{{ child.branchId }} · {{ child.gridId?.split('::').slice(1).join('::') }}</p>
-        <div class="table-wrap"><table><thead><tr><th>产品</th><th>当日</th><th>本月</th><th>上月同期</th></tr></thead><tbody><tr v-for="value in child.values" :key="value.productId"><th>{{ value.productName }}</th><td>{{ format(value.day) }}</td><td class="month">{{ format(value.month) }}</td><td>{{ format(value.previous) }}</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>产品</th><th>当日</th><th>本月</th><th>上月同期</th></tr></thead><tbody><tr v-for="value in child.values" :key="value.productId"><th>{{ television ? value.productName.replace(/^129\+\s*/,'') : value.productName }}</th><td>{{ format(value.day) }}</td><td class="month">{{ format(value.month) }}</td><td>{{ format(value.previous) }}</td></tr></tbody></table></div>
       </section>
     </details>
   </article>
@@ -16,7 +16,7 @@
 <script setup>
 import { compareSearchTotals } from '../utils/searchTotalsComparison.js'
 import personIcon from '../assets/ui-icons/user-round.svg'
-defineProps({item:Object})
+defineProps({item:Object,television:{type:Boolean,default:false}})
 const format = v => v == null ? '—' : Number(v).toLocaleString('zh-CN',{maximumFractionDigits:2})
 const change = v => compareSearchTotals(v).difference
 function comparison(v){

@@ -1,0 +1,174 @@
+/* Approved salary design. All rules are scoped to salary, outside order pages. */
+.ip-salary-page{padding-top:0;color:#173552}
+.ip-salary-heading{display:flex;align-items:center;gap:11px;padding:18px 1px;min-width:0}
+.ip-salary-brand,.ip-salary-avatar{display:flex;align-items:center;justify-content:center;flex:none;width:43px;height:43px;border-radius:12px;background:linear-gradient(135deg,#087aff,#00b5d6);color:#fff;box-shadow:0 5px 12px #0084ec18}
+.ip-salary-brand svg{width:24px;height:24px}
+.ip-salary-identity{min-width:0;flex:1}
+.ip-salary-identity h2{font-size:23px;line-height:1.35;letter-spacing:.3px;overflow-wrap:anywhere}
+.ip-salary-identity p{margin:4px 0 0;color:#566d87;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.ip-salary-name{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ip-salary-page .ip-salary-avatar{width:50px;height:53px;background:#e1f6f1;color:#05a18e;box-shadow:none;border-radius:14px}
+.ip-salary-avatar svg{width:28px;height:28px}
+.ip-salary-identity .ip-salary-code{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:14px}
+.ip-salary-identity .ip-salary-region{display:flex;align-items:center;gap:3px;color:#4d6684;margin-top:5px;font-size:14px}
+.ip-salary-region svg{width:15px;height:15px}
+.ip-salary-scope{display:flex;align-items:center;gap:3px;font-size:13px;color:#566d87;max-width:32%;overflow-wrap:anywhere}
+.ip-salary-scope svg{width:13px;height:13px}
+.ip-salary-refresh{display:flex;align-items:center;justify-content:center;flex:none;width:31px;height:31px;padding:0;border:1px solid #dae8f7;border-radius:9px;background:#fff;color:#3d8bda}
+.ip-salary-refresh svg{width:15px;height:15px}
+.ip-salary-demo{margin:-6px 0 9px;font-size:12px;color:#657b95}
+.ip-salary-page .ip-salary-month{display:flex;gap:5px;margin:0 0 12px;border:1px solid #d9e9fa;border-radius:11px;background:#fff;padding:9px 11px}
+.ip-salary-page .ip-salary-month .ip-month-value{flex:1;min-width:0;min-height:27px;justify-content:flex-start;gap:9px;padding:0;border:0;border-radius:0;background:transparent;font-size:16px;color:#1b3d61}
+.ip-salary-month .ip-month-value svg{width:19px;height:19px;color:#1887ed}
+.ip-salary-month .ip-month-caret{color:#829fbc;font-size:15px;font-weight:400}
+.ip-salary-page .ip-salary-month .ip-month-arrow{width:26px;height:27px;min-height:0;flex:none;padding:0;border:0;border-radius:6px;background:#f0f6fd;color:#3f83cb;font-size:20px;line-height:1}
+.ip-salary-page .ip-salary-hero{position:relative;overflow:hidden;margin:0;border:0;border-radius:14px;background:linear-gradient(112deg,#0877ef,#078cf3 68%,#0ba8e3);padding:18px 19px 15px;color:#fff;text-align:left;box-shadow:0 7px 20px #0884e51b}
+.ip-salary-hero:before,.ip-salary-hero:after{content:'';position:absolute;right:-65px;top:-75px;width:180px;height:180px;border:25px solid #ffffff0b;border-radius:50%;pointer-events:none}
+.ip-salary-hero:after{right:-90px;top:-90px;width:230px;height:230px;border-width:1px}
+.ip-salary-page .ip-salary-hero>h3{display:flex;align-items:center;gap:7px;position:relative;margin:0;color:#e0f0ff;font-size:16px;font-weight:400;line-height:1.5}
+.ip-salary-page .ip-salary-hero>h3 svg{width:16px;height:16px;color:inherit}
+.ip-salary-page .ip-salary-hero>h3 small{margin-left:auto;color:#fff;font-size:12px;font-weight:400}
+.ip-salary-page .ip-salary-hero>.ip-amount{position:relative;display:block;margin:6px 0 0;color:#fff;font-family:Arial,"Microsoft YaHei",sans-serif;font-size:clamp(30px,8.6vw,42px);font-weight:700;line-height:1.3;letter-spacing:.1px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ip-salary-hero-foot{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #ffffff38;color:#fff;font-size:14px;flex-wrap:wrap}
+.ip-salary-hero-foot>span{white-space:nowrap}
+.ip-salary-hero-foot b{margin:0 3px;color:#fff;font-family:Arial,sans-serif;font-size:17px}
+.ip-salary-hero-foot>small{display:flex;align-items:center;gap:4px;font-size:12px;color:#fff}
+.ip-salary-hero-foot svg{width:12px;height:12px}
+.ip-salary-page .ip-subtotals{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff35}
+.ip-salary-page .ip-salary-total .ip-subtotals>.ip-subtotal{display:block;min-width:0;max-width:100%;padding:0;background:none;border-radius:0;color:#fff;font-size:14px}
+.ip-salary-page .ip-salary-total .ip-subtotals>.ip-subtotal+div{border-left:1px solid #ffffff35;padding-left:22px}
+.ip-salary-page .ip-subtotal>b{display:block;margin-top:5px;color:#fff;font-family:Arial,"Microsoft YaHei",sans-serif;font-size:22px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ip-salary-source{display:flex;align-items:center;gap:4px;margin:10px 2px 0;color:#60758e;font-size:12px}
+.ip-salary-source svg{width:12px;height:12px}
+.ip-salary-page .ip-filters{margin:14px 0 0;padding:13px 12px 11px;border-color:#e0eaf6;border-radius:12px;box-shadow:none}
+.ip-salary-page .ip-filterrow{gap:12px;margin-bottom:11px}
+.ip-salary-page .ip-filterrow label{gap:7px;font-size:14px;font-weight:500;color:#4d6684}
+.ip-salary-page .ip-filterrow label+label{padding-left:12px;border-left:1px solid #e4edf7}
+.ip-salary-page .ip-filterrow select{min-height:34px;height:34px;padding:0 2px;border:0;border-radius:0;background:#fff;color:#244464;font-size:16px;font-weight:600}
+.ip-salary-page .ip-filterrow select:disabled{background:transparent;color:#617e9b;opacity:1}
+.ip-salary-page .ip-search{padding:11px 12px;gap:8px;border-color:#eaf0f8;border-radius:8px;background:#f4f8fd;min-height:46px}
+.ip-salary-page .ip-search input{font-size:16px;color:#294865}
+.ip-salary-list-heading,.ip-salary-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:19px 1px 10px}
+.ip-salary-list-heading>h3,.ip-salary-section-heading>h3{font-size:18px;margin:0}
+.ip-salary-list-heading h3 small{display:inline-block;vertical-align:middle;margin-left:5px;padding:2px 7px;border-radius:5px;background:#e5f1ff;color:#496e96;font-size:12px;font-weight:400}
+.ip-salary-list-heading>span,.ip-salary-section-heading>small{color:#60758e;font-size:12px;font-weight:400}
+.ip-salary-columns{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;padding:0 14px;color:#60758e;font-size:12px}
+.ip-salary-columns>span:last-child{padding-right:20px}
+.ip-salary-page .ip-salary-person{display:block;width:100%;margin:0 0 9px;padding:14px 13px 13px;border:1px solid #dfebf8;border-radius:12px;background:#fff;color:inherit;text-align:left;box-shadow:0 3px 8px #22578703}
+.ip-salary-person:active{background:#f8fbff}
+.ip-salary-card-top{display:flex;align-items:center;gap:10px;min-width:0}
+.ip-salary-card-avatar{display:flex;align-items:center;justify-content:center;flex:none;width:33px;height:35px;border-radius:9px;background:#e7f6f2;color:#06a18f}
+.ip-salary-card-avatar.is-lead{background:#eaf2ff;color:#3b87ea}
+.ip-salary-card-avatar svg{width:21px;height:21px}
+.ip-salary-card-name{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;min-width:0}
+.ip-salary-card-name>strong{min-width:0;max-width:100%;font-size:18px;letter-spacing:.3px;overflow-wrap:anywhere}
+.ip-position-tag{display:inline-block;flex:none;max-width:100%;padding:2px 5px;border:1px solid #c7e9dc;border-radius:4px;background:#e3f5ee;color:#087e70;font-size:12px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.ip-position-tag.is-lead{border-color:#f2d8ad;background:#fff0d9;color:#a46213}
+.ip-salary-card-amount{flex:none;margin-left:auto;color:#087dff;font-family:Arial,"Microsoft YaHei",sans-serif;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;letter-spacing:-.3px}
+.ip-salary-card-chevron{flex:none;margin-left:2px;color:#94b1cf;font-size:21px;font-weight:400}
+.ip-salary-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 9px;margin:5px 0 0 43px;color:#4d6684;font-size:14px;line-height:1.6;row-gap:5px;margin-top:8px}
+.ip-salary-card-region{display:flex;align-items:center;gap:3px;min-width:0;color:#4d6684;overflow-wrap:anywhere}
+.ip-salary-card-region svg{width:13px;height:13px}
+.ip-salary-card-code{min-width:0;border-left:1px solid #dfe8f3;padding-left:9px;font-family:Arial,"Microsoft YaHei",sans-serif;letter-spacing:.1px;overflow-wrap:anywhere;font-size:14px;color:#4d6684}
+.ip-salary-card-code small{margin-right:4px;color:#5b718c;font-family:"Microsoft YaHei",sans-serif;font-size:13px}
+.ip-salary-page .ip-salary-section{margin-bottom:11px;border-color:#dfeaf7;border-radius:12px}
+.ip-salary-page .ip-salary-section>.ip-category-card{padding:15px 13px;gap:10px;border-radius:12px}
+.ip-salary-page .ip-salary-section .ip-iconbox{width:37px;height:39px;border-radius:10px}
+.ip-salary-page .ip-salary-section .ip-iconbox svg{width:22px;height:22px}
+.ip-salary-page .ip-salary-section[data-group='position'] .ip-iconbox{color:#8a71d4;background:#f1eeff}
+.ip-salary-page .ip-category-copy b{font-size:16px;line-height:1.5;font-weight:600}
+.ip-salary-page .ip-category-copy small{margin-top:3px;font-size:13px;line-height:1.6;color:#60758e}
+.ip-salary-page .ip-category-card>.ip-money{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:20px;font-weight:600}
+.ip-salary-page .ip-salary-section[open]>.ip-category-card{background:#fafdff;border-bottom-color:#e2edf8}
+.ip-salary-page .ip-inline-group{padding:0 14px}
+.ip-salary-page .ip-inline-group>.ip-lineitem{padding:12px 2px;border-top-color:#edf2f8;font-size:14px;color:#4d6684}
+.ip-salary-page .ip-inline-group>.ip-lineitem>b{font-family:Arial,"Microsoft YaHei",sans-serif;font-size:16px;font-weight:500;color:#365575}
+.ip-salary-page .ip-inline-group>.ip-notice{margin:0 0 12px;padding:9px 10px;border-radius:7px;background:#f1f7ff;color:#526f8c;font-size:12px;line-height:1.8}
+.ip-salary-page .ip-cost-panel{margin-top:15px;background:#f6faff}
+.ip-salary-page .ip-cost-panel .ip-category-copy b{font-size:15px}
+.ip-salary-page .ip-cost-panel .ip-iconbox{width:32px;height:34px}
+.ip-salary-month-note{display:flex;align-items:flex-start;gap:5px;margin:15px 2px 17px;color:#60758e;font-size:12px;line-height:1.8}
+.ip-salary-month-note svg{width:13px;height:13px;margin-top:3px}
+.ip-salary-page>.ip-widebutton{margin:0 0 15px;border-color:#d0e3f8;border-radius:10px;padding:12px;color:#3886d8;background:#fff;font-size:14px}
+.ip-salary-page .ip-pagination{font-size:14px;gap:14px}
+.ip-salary-page .ip-pagination .ip-outline{padding:7px 12px;border-color:#dce8f5;border-radius:7px;font-size:14px;min-height:40px}
+.ip-salary-legacy{margin:14px 2px 0;font-size:12px;line-height:1.8;color:#60758e}
+@media(max-width:370px){
+ .ip-salary-heading{gap:9px}.ip-salary-identity h2{font-size:22px}.ip-salary-scope{display:none}
+ .ip-salary-page .ip-salary-month{padding:8px 9px}.ip-salary-page .ip-salary-month .ip-month-value{font-size:15px;gap:7px}
+ .ip-salary-page .ip-salary-hero{padding:16px 15px 14px}.ip-salary-hero-foot{gap:8px;font-size:14px}.ip-salary-hero-foot>small{font-size:12px}
+ .ip-salary-page .ip-salary-total .ip-subtotals>.ip-subtotal+div{padding-left:16px}.ip-salary-page .ip-subtotal>b{font-size:20px}
+ .ip-salary-page .ip-filterrow{gap:8px}.ip-salary-page .ip-filterrow label+label{padding-left:8px}.ip-salary-page .ip-filterrow label{gap:4px;font-size:13px;flex-direction:column;align-items:stretch}.ip-salary-page .ip-filterrow select{font-size:16px;width:100%;flex:none;min-height:34px}
+ .ip-salary-page .ip-salary-person{padding:13px 11px 12px}.ip-salary-card-top{gap:8px}.ip-salary-card-avatar{width:29px;height:33px}
+ .ip-salary-card-name{gap:4px 5px}.ip-salary-card-name>strong{font-size:17px}.ip-position-tag{font-size:12px;padding:2px 4px}.ip-salary-card-amount{font-size:20px}.ip-salary-card-chevron{margin-left:0;font-size:19px}
+ .ip-salary-card-meta{margin-left:37px;gap:4px 7px;font-size:13px}.ip-salary-card-code{padding-left:7px}.ip-salary-card-code small{font-size:12px}
+ .ip-salary-columns{padding:0 12px}.ip-salary-columns>span:last-child{padding-right:16px}.ip-salary-list-heading>span{font-size:12px}
+ .ip-salary-page .ip-salary-section>.ip-category-card{padding:14px 11px;gap:8px}.ip-salary-page .ip-category-copy b{font-size:15px}.ip-salary-page .ip-category-copy small{font-size:12px}.ip-salary-page .ip-category-card>.ip-money{font-size:18px}.ip-salary-page .ip-salary-section .ip-iconbox{width:33px;height:36px}
+}
+.ip-salary-page .ip-search input::placeholder{color:#5b718c;opacity:1}
+.ip-salary-page .ip-search>svg{width:20px;height:20px;color:#6381a0}
+
+/* Compact salary list, matching the existing blue ribbon module headers. */
+.ip-salary-list .ip-salary-list-banner{margin:0 0 10px;padding:6px 0;border:1px solid #c5dfff;border-radius:13px;background:linear-gradient(110deg,#fff,#faffff)}
+.ip-salary-banner-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.ip-salary-list .ip-salary-banner-top .ip-ribbon{margin:0;padding:5px 24px 5px 12px;font-size:22px;line-height:1.2;font-weight:800;color:#fff;letter-spacing:0}
+.ip-salary-banner-region{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding-right:12px;min-width:0;font-size:16px;font-weight:700;color:#143458}
+.ip-salary-banner-region svg{width:17px;height:17px}
+.ip-salary-banner-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 10px 0;color:#6483a3;font-size:13px}
+.ip-salary-banner-bottom>span{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.ip-salary-banner-bottom>span svg{width:14px;height:14px}
+.ip-salary-banner-bottom small{font-size:11px;color:#6d91b7}
+.ip-salary-banner-bottom .ip-outline{display:flex;align-items:center;gap:4px;min-height:30px;padding:3px 7px;border-color:#bedaff;font-size:13px;font-weight:500;flex:none}
+.ip-salary-banner-bottom button svg{width:17px;height:17px}
+.installer-page.ip-salary-list .ip-filters{margin:0 0 10px;padding:0 10px 10px;border:1px solid #c5ddfb;border-radius:12px;background:#fff}
+.installer-page.ip-salary-list .ip-filters>.ip-salary-month{margin:0 -10px 8px;padding:7px 10px;border:0;border-bottom:1px solid #e0ecfa;border-radius:12px 12px 0 0;background:transparent;gap:6px}
+.ip-salary-list .ip-salary-month .ip-month-value{min-height:30px;font-size:17px}
+.ip-salary-list .ip-salary-month .ip-month-arrow{width:30px;height:30px;font-size:22px}
+.installer-page.ip-salary-list .ip-filterrow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-bottom:8px}
+.installer-page.ip-salary-list .ip-filterrow label{flex-direction:column;align-items:stretch;gap:3px;font-size:13px;line-height:1.4;color:#587596}
+.installer-page.ip-salary-list .ip-filterrow label+label{border-left:0;padding-left:0}
+.installer-page.ip-salary-list .ip-filterrow select{flex:none;width:100%;min-height:34px;height:34px;padding:4px 5px;border:1px solid #bfd8fc;border-radius:7px;font-size:14px;font-weight:600;background:#fff;color:#234669}
+.ip-salary-list .ip-search{min-height:36px;padding:7px 9px;border-color:#e3edf9}
+.ip-salary-list .ip-search input{font-size:15px}
+.ip-salary-list .ip-search>svg{width:18px;height:18px}
+.ip-salary-page.ip-salary-list .ip-salary-list-total{margin:0 0 10px;padding:8px 13px 7px;border-radius:12px;box-shadow:none}
+.ip-salary-summary{position:relative;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:14px}
+.ip-salary-summary-cost{min-width:0}
+.ip-salary-summary-cost h3{font-size:14px;font-weight:400;line-height:1.5;color:#fff;margin:0}
+.ip-salary-summary-cost>strong{display:block;margin-top:2px;font-family:Arial,"Microsoft YaHei",sans-serif;font-size:28px;font-weight:700;line-height:1.3;color:#fff;letter-spacing:-.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ip-salary-summary-people{min-width:0;padding-left:20px;border-left:1px solid #ffffff70;color:#fff}
+.ip-salary-summary-people>span{display:block;font-size:14px;line-height:1.5}
+.ip-salary-summary-people>strong{display:block;font-family:Arial,"Microsoft YaHei",sans-serif;font-size:28px;line-height:1.3;white-space:nowrap}
+.ip-salary-summary-people small{font-size:16px;font-weight:400;margin-left:6px}
+.ip-salary-list-total>p{position:relative;margin:4px 0 0;font-size:11px;line-height:1.5;color:#eff8ff}
+.ip-salary-list .ip-salary-list-heading{margin:0 0 7px;gap:8px;min-height:34px}
+.ip-salary-list .ip-salary-list-heading>h3{flex:none;font-size:18px;white-space:nowrap}
+.ip-salary-list .ip-salary-list-heading h3 small{margin-left:3px;padding:2px 5px;font-size:11px}
+.ip-salary-list-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.ip-salary-list-actions>.ip-outline{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:4px 8px;font-size:14px;font-weight:500;max-width:145px}
+.ip-salary-list-actions>.ip-outline svg{width:17px;height:17px}
+.ip-salary-list-actions>.ip-outline>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ip-salary-list-actions>select{min-width:0;width:84px;min-height:34px;padding:4px 5px;border:1px solid #bfd8fc;border-radius:8px;background:#fff;color:#234669;font-size:14px}
+.ip-salary-admin-actions{display:flex;justify-content:flex-end;gap:7px;margin:0 0 7px}
+.ip-salary-admin-actions>.ip-outline{min-height:32px;padding:4px 8px;border-color:#bfd8fc;font-size:13px;font-weight:500}
+.ip-salary-list .ip-salary-columns{margin-bottom:7px;padding:0 10px;font-size:12px}
+.ip-salary-list .ip-salary-columns>span:last-child{padding-right:0}
+.ip-salary-list .ip-salary-person{display:grid;grid-template-columns:32px minmax(0,1fr) auto 8px;grid-template-rows:auto auto;align-items:center;gap:3px 8px;min-height:66px;margin:0 0 8px;padding:10px;border-radius:11px;box-shadow:none}
+.ip-salary-list .ip-salary-card-avatar{grid-column:1;grid-row:1/3;width:32px;height:34px;border-radius:9px;background:#eaf2ff;color:#3b87ea}
+.ip-salary-list .ip-salary-card-name{grid-column:2;grid-row:1;flex-wrap:nowrap;gap:5px;min-width:0}
+.ip-salary-list .ip-salary-card-name>strong{font-size:18px;letter-spacing:0;white-space:nowrap;overflow-wrap:normal}
+.ip-salary-list .ip-position-tag{font-size:11px;white-space:nowrap;overflow-wrap:normal;padding:1px 4px}
+.ip-salary-list .ip-salary-card-amount{grid-column:3;grid-row:1;margin:0;font-size:21px;letter-spacing:-.4px}
+.ip-salary-list .ip-salary-card-chevron{grid-column:4;grid-row:1/3;margin:0;font-size:22px}
+.ip-salary-list .ip-salary-card-meta{grid-column:2/4;grid-row:2;gap:2px 7px;margin:0;font-size:13px;line-height:1.5;color:#4d6684}
+.ip-salary-list .ip-salary-card-code{border:0;padding:0;font-size:13px;white-space:nowrap;overflow-wrap:normal;letter-spacing:0}
+.ip-salary-list .ip-salary-card-code small{font-size:12px;margin-right:4px}
+@media(max-width:370px){
+ .ip-salary-list .ip-salary-banner-top .ip-ribbon{font-size:21px;padding:8px 21px 8px 10px}
+ .ip-salary-banner-region{font-size:14px;padding-right:9px}
+ .installer-page.ip-salary-list .ip-filterrow{grid-template-columns:1fr}
+ .ip-salary-summary-cost>strong{font-size:25px}.ip-salary-summary-people>strong{font-size:26px}.ip-salary-summary-people{padding-left:12px}
+ .ip-salary-list .ip-salary-list-heading>h3{font-size:17px}.ip-salary-list .ip-salary-list-heading h3 small{font-size:10px;margin-left:1px;padding:2px 3px}
+ .ip-salary-list-actions{gap:5px}.ip-salary-list-actions>.ip-outline{padding:4px 6px;font-size:13px}.ip-salary-list-actions>select{width:76px;font-size:13px}
+ .ip-salary-list .ip-salary-card-name{flex-direction:column;align-items:flex-start;gap:2px}.ip-salary-list .ip-salary-card-name>strong{font-size:17px}.ip-salary-list .ip-salary-card-amount{font-size:20px}
+}

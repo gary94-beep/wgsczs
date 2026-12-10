@@ -275,10 +275,10 @@ function init() {
             if (target === "areaContractor") r.mon = importMonth(r.mon, true);
           }
         } else if (target === "permission") {
-          if (!r.name || !/^1\d{10}$/.test(r.phone) || ["city", "branch", "grid"].indexOf(r.role) < 0 || !/^[01]$/.test(r.is_super_admin) || !/^[01]$/.test(r.enabled)) throw new Error("权限姓名/手机号/角色/标志无效");
-          if ((r.role !== "city" && !r.branch) || (r.role === "grid" && !r.grid) || (r.role === "city" && (r.branch || r.grid)) || (r.role === "branch" && r.grid)) throw new Error("权限组织范围无效");
+          if (!r.name || !/^1\d{10}$/.test(r.phone) || ["city", "branch", "grid", "installer"].indexOf(r.role) < 0 || !/^[01]$/.test(r.is_super_admin) || !/^[01]$/.test(r.enabled)) throw new Error("权限姓名/手机号/角色/标志无效");
+          if ((["branch","grid"].indexOf(r.role)>=0 && !r.branch) || (r.role === "grid" && !r.grid) || (r.role === "city" && (r.branch || r.grid)) || (r.role === "branch" && r.grid) || (r.role === "installer" && (r.grid&&!r.branch || r.is_super_admin!=="0"))) throw new Error("权限组织范围无效");
           if (user && r.phone === user.phone && (r.is_super_admin !== "1" || r.enabled !== "1")) throw new Error("不能禁用或降级当前超级管理员");
-          r.role = { city: 1, branch: 2, grid: 3 }[r.role]; r.super_admin = Number(r.is_super_admin); delete r.is_super_admin;
+          r.role = { city: 1, branch: 2, grid: 3, installer: 4 }[r.role]; r.super_admin = Number(r.is_super_admin); delete r.is_super_admin;
           r.updated_at = text(r.updated_at) || now();
         } else if (!r.branch || !r.grid || (target === "channelInfo" ? !r.chn_code || !r.chn_name : !r.staff_no || !r.staff_name)) {
           // 注意：chnManager 和 selfTeam 走的是非产能分支，字段名没有 branch 等，这里为了防崩加个判断

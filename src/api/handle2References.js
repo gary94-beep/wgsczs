@@ -5,12 +5,14 @@ export function resolveHandle2References(root) {
   function target(path) {
     if (typeof path !== 'string' || !path.startsWith('$')) throw new Error('网关返回了不支持的数据引用')
     let value = root, index = 1
-    const token = /(?:\.([A-Za-z_$][\w$]*)|\[(0|[1-9]\d*)\])/y
+    // FastJSON escapes identifier characters such as underscores in reference
+    // paths: month\_minus\_3\_adjustment refers to month_minus_3_adjustment.
+    const token = /(?:\.((?:[A-Za-z_$]|\\[A-Za-z_$])(?:[\w$]|\\[\w$])*)|\[(0|[1-9]\d*)\])/y
     while (index < path.length) {
       token.lastIndex = index
       const match = token.exec(path)
       if (!match) throw new Error('网关数据引用路径无效')
-      const key = match[1] ?? match[2]
+      const key = (match[1] ?? match[2]).replace(/\\([\w$])/g, '$1')
       if (['__proto__', 'prototype', 'constructor'].includes(key) || value === null || typeof value !== 'object' || !Object.hasOwn(value, key)) throw new Error('网关数据引用未找到对应记录')
       value = value[key]; index = token.lastIndex
     }

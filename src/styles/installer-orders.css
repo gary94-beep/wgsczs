@@ -1,0 +1,75 @@
+/* Approved compact mobile order design. Isolated from payroll and TV. */
+.installer-page.ip-orders-list{padding-top:0}
+.ip-orders-list .ip-order-list-banner{margin:0 0 10px;padding:6px 0;border:1px solid #c5dfff;border-radius:13px;background:linear-gradient(110deg,#fff,#faffff)}
+.ip-order-banner-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.ip-orders-list .ip-order-banner-top .ip-ribbon{margin:0;padding:5px 24px 5px 12px;font-size:22px;line-height:1.2;font-weight:800;color:#fff;letter-spacing:0}
+.ip-order-banner-region{display:flex;align-items:center;justify-content:flex-end;gap:4px;padding-right:12px;min-width:0;font-size:16px;font-weight:700;color:#143458}
+.ip-order-banner-region svg{width:17px;height:17px}
+.ip-order-banner-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 10px 0;color:#6483a3;font-size:13px}
+.ip-order-banner-bottom>span{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.ip-order-banner-bottom>span svg{width:14px;height:14px}
+.ip-order-banner-bottom small{font-size:11px;color:#6d91b7}
+.ip-order-banner-bottom .ip-outline{display:flex;align-items:center;gap:4px;min-height:30px;padding:3px 7px;border-color:#bedaff;font-size:13px;font-weight:500;flex:none}
+.ip-order-banner-bottom button svg{width:17px;height:17px}
+.installer-page.ip-orders-list .ip-filters{margin:0 0 9px;padding:8px 10px 10px;border:1px solid #c5ddfb;border-radius:12px;box-shadow:none;background:#fff}
+.installer-page.ip-orders-list .ip-order-types{margin:0 0 9px;padding:3px;border-color:#c8dfff;border-radius:9px;background:#eaf4ff}
+.installer-page.ip-orders-list .ip-order-types button{min-height:34px;padding:5px 6px;border-radius:7px;font-size:16px;line-height:1.5}
+.installer-page.ip-orders-list .ip-filterrow{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-bottom:8px}
+.installer-page.ip-orders-list .ip-filterrow label{flex-direction:column;align-items:stretch;gap:3px;font-size:13px;line-height:1.4;font-weight:500;color:#587596}
+.installer-page.ip-orders-list .ip-filterrow select{flex:none;width:100%;min-height:34px;height:34px;padding:4px 5px;border:1px solid #bfd8fc;border-radius:7px;font-size:14px;font-weight:600;background:#fff;color:#234669}
+.ip-orders-list .ip-search{min-height:36px;padding:7px 9px;border-color:#e3edf9;border-radius:8px;background:#f4f8fd}
+.ip-orders-list .ip-search input{font-size:15px}
+.ip-orders-list .ip-search input::placeholder{color:#6381a0;opacity:1}
+.ip-orders-list .ip-search>svg{width:18px;height:18px}
+.ip-orders-list .ip-tabs{gap:7px;margin:0 0 7px}
+.ip-orders-list .ip-tabs button{padding:4px 9px;min-height:32px;font-size:14px;border-radius:8px}
+.ip-orders-list .ip-tabs>span{font-size:13px;color:#587596}
+.ip-order-list-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;min-height:34px}
+.ip-order-list-heading>h3{font-size:18px;white-space:nowrap}
+.ip-order-list-actions{display:flex;align-items:center;gap:7px;min-width:0}
+.ip-order-list-actions>.ip-outline{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:4px 8px;font-size:14px;font-weight:500;max-width:145px}
+.ip-order-list-actions>.ip-outline svg{width:17px;height:17px}
+.ip-order-list-actions>.ip-outline>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ip-order-list-actions>select{min-width:0;width:90px;min-height:34px;padding:4px 5px;border:1px solid #bfd8fc;border-radius:8px;background:#fff;color:#234669;font-size:14px}
+.ip-order-admin-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:7px;margin:0 0 8px}
+.ip-order-admin-actions>.ip-outline{min-height:32px;padding:4px 8px;border-color:#bfd8fc;font-size:13px;font-weight:500}
+.ip-orders-list .ip-order-card{margin:0 0 10px;padding:10px 11px;border-color:#c5ddfb;border-radius:12px;box-shadow:none}
+.ip-orders-list .ip-order-heading{gap:8px;margin:0 0 6px;padding:0 0 6px}
+.ip-orders-list .ip-order-heading>.ip-icon{width:30px;height:30px;border-radius:8px}
+.ip-orders-list .ip-order-heading>.ip-icon svg{width:23px;height:23px}
+.ip-orders-list .ip-order-heading h3{font-size:18px;line-height:1.4}
+.ip-orders-list .ip-order-heading>.ip-tag{font-size:12px;padding:3px 6px}
+.ip-order-account{display:flex;align-items:center;gap:6px;margin:0 0 7px;min-width:0;color:#143458}
+.ip-order-account>svg{width:19px;height:19px;color:#087aff}
+.ip-order-account>b{display:flex;align-items:baseline;gap:5px;min-width:0;font-size:16px;line-height:1.4;white-space:nowrap;font-weight:600}
+.ip-order-account strong{font-family:Arial,"Microsoft YaHei",sans-serif;font-weight:700;font-size:18px;overflow-wrap:anywhere;white-space:normal;min-width:0}
+.ip-orders-list .ip-order-account>.ip-copy-number{display:flex;align-items:center;gap:4px;justify-content:center;flex:none;margin-left:auto;width:auto;height:auto;min-height:28px;padding:3px 6px;border:1px solid #9bc8ff;border-radius:6px;background:#fff;color:#087aff;font-size:12px;line-height:1.5;white-space:nowrap}
+.ip-order-account>.ip-copy-number svg{width:14px;height:14px}
+.installer-page.ip-orders-list .ip-order-info{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px;font-size:13px;line-height:1.5}
+.ip-orders-list .ip-order-info>span{align-items:flex-start;gap:5px;line-height:1.5}
+.ip-orders-list .ip-order-info svg{width:16px;height:19px;color:#6c99cd}
+.ip-orders-list .ip-order-info b{font-weight:400;color:#28436b}
+.ip-orders-list .ip-order-speed{white-space:nowrap;align-items:center}
+.ip-orders-list .ip-order-speed b{font-weight:400;overflow-wrap:normal;word-break:normal;white-space:nowrap}
+.ip-orders-list .ip-order-address b{white-space:pre-wrap;overflow-wrap:anywhere}
+.ip-orders-list .ip-inline-recommend{margin-top:8px;padding:8px 9px;border-radius:8px;background:#eef7ff}
+.ip-orders-list .ip-inline-recommend>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ip-orders-list .ip-inline-recommend>header>b{font-size:14px;line-height:1.4}
+.ip-orders-list .ip-inline-recommend>header>small{display:block;margin:0;padding:1px 5px;border:1px solid #d2e5f8;border-radius:5px;background:#f6fbff;color:#6b85a0;font-size:11px;white-space:nowrap}
+.ip-orders-list .ip-inline-recommend>header>.ip-recommend-hit{border-color:#ace4d4;background:#dff7ef;color:#008970}
+.ip-orders-list .ip-inline-offer{margin:7px 0 0;padding:0;border:0}
+.ip-orders-list .ip-inline-offer h4{gap:6px;font-size:15px;color:#087aff;line-height:1.4}
+.ip-orders-list .ip-inline-offer h4 svg{width:17px;height:17px;color:#087aff}
+.ip-orders-list .ip-inline-offer p{margin:2px 0 0 23px;color:#536e8e;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.ip-orders-list .ip-inline-offer strong{font-weight:700;color:#143458}
+.ip-order-no-offer{margin:6px 0 0;font-size:13px;color:#6b85a0;line-height:1.6}
+.ip-orders-list .ip-copy-order{min-height:32px;margin:7px 0 0;padding:4px 8px;border-radius:7px;font-size:14px;font-weight:500}
+.ip-order-dispatch{display:block;margin-top:5px;color:#6d8bad;font-size:12px;line-height:1.5}
+@media(max-width:370px){
+ .ip-orders-list .ip-order-banner-top .ip-ribbon{font-size:21px;padding:5px 21px 5px 10px}.ip-order-banner-region{font-size:14px;padding-right:9px}
+ .installer-page.ip-orders-list .ip-filterrow{grid-template-columns:1fr}
+ .ip-order-list-actions{gap:5px}.ip-order-list-actions>.ip-outline{padding:4px 6px;font-size:13px}.ip-order-list-actions>select{width:82px;font-size:13px}
+ .ip-orders-list .ip-order-card{padding:9px 10px}.ip-orders-list .ip-order-heading h3{font-size:17px}.ip-orders-list .ip-order-heading>.ip-tag{font-size:11px;padding:2px 4px}
+ .ip-order-account>b{font-size:15px;gap:4px}.ip-order-account strong{font-size:17px}.ip-orders-list .ip-order-account>.ip-copy-number{padding:3px 4px;font-size:11px;gap:3px}
+ .ip-orders-list .ip-order-first,.ip-orders-list .ip-order-speed{grid-column:1/-1}
+}

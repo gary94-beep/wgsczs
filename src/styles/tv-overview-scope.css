@@ -1,0 +1,133 @@
+.app-shell.tv-mode .production-overview-page .overview-controls.tv-overview-scoped{gap:15px;flex-wrap:wrap}
+.app-shell.tv-mode .overview-controls.tv-overview-scoped .channel-type-filter{flex:1 1 270px;max-width:340px;gap:11px;font-size:17px}
+.app-shell.tv-mode .overview-controls.tv-overview-scoped .channel-type-filter select{width:auto;min-width:0;font-size:18px}
+.tv-overview-scope-filters{display:flex;align-items:center;gap:18px;flex:2 1 480px}
+.tv-overview-scope-filters label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;white-space:nowrap;font-size:17px;color:#d6e7f7;font-weight:600}
+.app-shell.tv-mode .tv-overview-scope-filters select{min-width:0;width:100%;height:44px;min-height:44px;font-size:18px;padding:7px 11px}
+.app-shell.tv-mode .tv-overview-scope-filters select:disabled{color:#b8d0e6;opacity:.8}
+.app-shell.tv-mode .overview-controls.tv-overview-scoped .overview-source-tags{gap:10px;margin-left:auto;flex:none}
+.app-shell.tv-mode .overview-controls.tv-overview-scoped .overview-source-tags>span{font-size:15px;padding:7px 10px;white-space:nowrap}
+.app-shell.tv-mode .tv-region-board .tv-region-rate{color:#d9eafa}
+.app-shell.tv-mode :is(.tv-region-board,.rollout) .tv-completion-below{color:#ff9baa;background:#843e5555}
+.app-shell.tv-mode :is(.tv-region-board,.rollout) .tv-completion-above{color:#75e4b5;background:#24684c55}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-branches .ro-table td.tv-completion-below{color:#ff9baa;background:#843e5555}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-branches .ro-table td.tv-completion-above{color:#75e4b5;background:#24684c55}
+.app-shell.tv-mode .production-board :is(.tv-board-main-rate.tv-completion-below strong,.board-target-chip b.tv-completion-below){color:#ff9baa}
+.app-shell.tv-mode .production-board :is(.tv-board-main-rate.tv-completion-above strong,.board-target-chip b.tv-completion-above){color:#75e4b5}
+.tv-region-board footer{display:flex;flex-wrap:wrap;gap:8px 25px;line-height:1.7}
+.tv-legend-below{color:#ff9baa}.tv-legend-above{color:#75e4b5}
+@media(max-width:1599px){
+ .app-shell.tv-mode .overview-controls.tv-overview-scoped .channel-type-filter{flex-basis:230px;max-width:285px}
+ .tv-overview-scope-filters{flex-basis:390px;gap:12px}
+ .app-shell.tv-mode .overview-controls.tv-overview-scoped .overview-source-tags>span{font-size:13px;padding:7px}
+}
+@media(max-width:1200px){
+ .app-shell.tv-mode .overview-controls.tv-overview-scoped .overview-source-tags{margin-left:0}
+ .tv-overview-scope-filters{flex-basis:100%}
+}
+@media(max-width:700px){.tv-overview-scope-filters{flex-wrap:wrap}.tv-overview-scope-filters label{flex-basis:100%}}
+
+/* Reserve a full visible comparison table for the five city branches. */
+@media(min-width:1101px){
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit){height:auto;min-height:calc(100dvh / var(--tv-scale,1));grid-template-rows:auto auto clamp(180px,calc(100dvh / var(--tv-scale,1) * .235),250px) auto;gap:14px;padding:20px 26px 22px;align-content:start}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .overview-module-heading{padding-bottom:12px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .overview-module-row{min-height:40px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .overview-controls{gap:12px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .channel-type-filter{flex:1 1 180px;max-width:260px;gap:8px;font-size:16px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .channel-type-filter select{font-size:17px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-overview-scope-filters{flex:2 1 340px;gap:12px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-overview-scope-filters label{gap:7px;font-size:16px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-overview-scope-filters select{font-size:17px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .overview-source-tags{gap:8px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .overview-source-tags>span{font-size:13px;padding:6px 8px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-overview-period button{width:48px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .production-board{min-height:0;gap:16px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-row{height:100%;min-height:0;grid-template-rows:auto auto 7px auto;gap:11px 14px;padding:16px 18px;align-content:space-between}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-product strong{font-size:24px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-product-icon{width:32px;height:32px;flex-basis:32px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-value{font-size:48px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-value small{font-size:20px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-board-main-rate{padding-left:12px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-board-main-rate strong{font-size:27px;margin-top:4px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-board-main-rate small{font-size:15px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .tv-board-track{height:7px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-target-chip{min-height:0;padding:8px 5px;gap:5px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-target-chip>span{font-size:16px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-target-chip b{font-size:23px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-target-chip b.board-rate-status{font-size:15px}
+ .app-shell.tv-mode .production-overview-page>.tv-region-fit{display:flex;flex-direction:column;min-height:0;padding:14px 18px}
+ .app-shell.tv-mode .tv-region-fit>header{flex:none;min-height:34px;margin-bottom:10px}
+ .app-shell.tv-mode .tv-region-fit>header h3{font-size:23px}
+ .app-shell.tv-mode .tv-region-fit .tv-region-table-scroll{flex:none;min-height:0;overflow-x:auto}
+ .app-shell.tv-mode .tv-region-fit table{height:auto;font-size:20px}
+ .app-shell.tv-mode .tv-region-fit :is(th,td){padding:7px 9px;line-height:1.35}
+ .app-shell.tv-mode .tv-region-fit thead th{font-size:16px}
+ .app-shell.tv-mode .tv-region-fit thead .tv-region-tier-heading{font-size:18px}
+ .app-shell.tv-mode .tv-region-fit .tv-region-track{margin-top:6px;height:5px}
+ .app-shell.tv-mode .tv-region-fit>footer{flex:none;margin-top:9px;gap:3px 16px;font-size:12px;line-height:1.5}
+}
+@media(min-width:1101px) and (max-height:900px){
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-row{gap:8px 12px;padding:11px 14px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-product strong{font-size:22px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-value{font-size:40px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-targets{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-target-chip{flex-direction:row;gap:5px;padding:6px 4px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-target-chip>span{font-size:14px}
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit) .board-target-chip b{font-size:19px}
+ .app-shell.tv-mode .tv-region-fit table{font-size:18px}
+ .app-shell.tv-mode .tv-region-fit :is(th,td){padding:5px 8px}
+ .app-shell.tv-mode .tv-region-fit thead th{font-size:15px}
+}
+
+.app-shell.tv-mode .production-board .tv-board-main-rate strong{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.app-shell.tv-mode .production-board .tv-board-main-rate small{white-space:nowrap;overflow-wrap:normal}
+.app-shell.tv-mode .production-board .board-row{grid-template-columns:minmax(0,1fr) minmax(132px,.65fr)}
+.app-shell.tv-mode .tv-region-multi .tv-region-product-heading{color:#5cdeec;font-size:19px;font-weight:600;border-left:1px solid #426183;padding:8px 5px}
+.app-shell.tv-mode .tv-region-multi .tv-region-product-start{border-left:1px solid #426183}
+.app-shell.tv-mode .tv-region-multi .tv-region-products-table{font-size:15px;font-family:Arial,"Microsoft YaHei",sans-serif}
+.app-shell.tv-mode .tv-region-multi .tv-region-products-table :is(th,td){padding:6px 3px;white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
+.app-shell.tv-mode .tv-region-multi .tv-region-products-table thead th{font-size:14px}
+.app-shell.tv-mode .tv-region-multi .tv-region-products-table thead .tv-region-tier-heading{font-size:15px}
+.app-shell.tv-mode .tv-region-multi .tv-region-products-table tbody th{font-family:"Microsoft YaHei",sans-serif;font-size:17px}
+.app-shell.tv-mode .tv-region-multi .tv-region-products-table :is(.tv-region-tier-start,.tv-region-product-start){border-left:1px solid #345274}
+.app-shell.tv-mode .tv-region-multi table small{font-size:12px;margin-left:2px}
+.app-shell.tv-mode .tv-overview-ai-trigger{flex:none;min-height:36px;padding:6px 10px;border:1px solid #426d8c;border-radius:6px;background:transparent;color:#94e2ed;font-size:15px;white-space:nowrap}
+.app-shell.tv-mode .production-overview-page>.ai-analysis-card.tv-overview-ai-modal{position:fixed;z-index:120;top:50%;left:50%;transform:translate(-50%,-50%);width:min(900px,85vw);max-height:75vh;overflow:auto;padding:24px;box-shadow:0 0 0 100vmax #020b18c9}
+.app-shell.tv-mode .tv-overview-ai-close{margin-left:auto;padding:7px 12px;border:1px solid #4c7899;border-radius:6px;background:#102840;color:#def6ff;font-size:16px}
+@media(min-width:1101px) and (max-width:1500px){
+ .app-shell.tv-mode .tv-region-multi .tv-region-products-table{font-size:13px}
+ .app-shell.tv-mode .tv-region-multi .tv-region-products-table :is(th,td){padding:5px 1px}
+ .app-shell.tv-mode .tv-region-multi .tv-region-products-table thead th{font-size:12px}
+ .app-shell.tv-mode .tv-region-multi .tv-region-products-table thead .tv-region-tier-heading{font-size:13px}
+ .app-shell.tv-mode .tv-region-multi .tv-region-products-table tbody th{font-size:15px}
+ .app-shell.tv-mode .production-overview-page .overview-module-meta{font-size:13px}
+ .app-shell.tv-mode .production-overview-page .tv-module-description{display:none}
+}
+
+/* Short comparisons keep their natural row height instead of filling the screen. */
+.app-shell.tv-mode .production-overview-page>.tv-region-board{align-self:start;height:auto}
+.app-shell.tv-mode .tv-region-board .tv-region-table-scroll{height:auto;flex:none}
+.app-shell.tv-mode .tv-region-board table{height:auto}
+.app-shell.tv-mode .tv-region-board :is(th,td){text-align:center;vertical-align:middle}
+.app-shell.tv-mode .tv-region-board tbody tr{height:48px}
+.app-shell.tv-mode .tv-region-board tbody :is(th,td){height:48px}
+.app-shell.tv-mode .tv-region-board th button{display:inline-flex;align-items:center;justify-content:center}
+.app-shell.tv-mode .tv-region-capacity-only .tv-region-products-table{font-size:20px}
+.app-shell.tv-mode .tv-region-capacity-only .tv-region-products-table tbody th{font-size:20px}
+.app-shell.tv-mode .tv-region-capacity-only .tv-region-products-table thead th{font-size:17px}
+.app-shell.tv-mode .tv-region-capacity-only .tv-region-products-table .tv-region-product-heading{font-size:19px}
+.app-shell.tv-mode .production-overview-page:has(>.production-board.capacity-only){height:auto;grid-template-rows:auto auto auto auto;align-content:start}
+.app-shell.tv-mode .production-overview-page .production-board.capacity-only{align-self:start;align-items:stretch}
+.app-shell.tv-mode .production-overview-page .production-board.capacity-only .board-row{height:auto;min-height:110px;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto;align-content:center;align-items:center;gap:12px;padding:20px}
+.app-shell.tv-mode .production-overview-page .production-board.capacity-only .board-product{grid-column:1;grid-row:1}
+.app-shell.tv-mode .production-overview-page .production-board.capacity-only .board-value{grid-column:2;grid-row:1;justify-self:end;text-align:right;white-space:nowrap;overflow-wrap:normal;font-size:clamp(32px,2.5vw,48px)}
+@media(min-width:1101px) and (max-width:1500px){
+ .app-shell.tv-mode .tv-region-multi:not(.tv-region-capacity-only) .tv-region-products-table thead th{white-space:normal;overflow-wrap:anywhere}
+ .app-shell.tv-mode .tv-region-multi:not(.tv-region-capacity-only) .tv-region-products-table .tv-region-rate{white-space:normal;overflow-wrap:anywhere}
+}
+@media(min-width:1101px) and (max-height:900px){
+ .app-shell.tv-mode .production-overview-page:has(>.tv-region-fit):not(:has(>.production-board.capacity-only)){grid-template-rows:auto auto 160px auto}
+ .app-shell.tv-mode .tv-region-board tbody tr,.app-shell.tv-mode .tv-region-board tbody :is(th,td){height:34px}
+ .app-shell.tv-mode .production-overview-page .production-board.capacity-only .board-row{min-height:100px;padding:16px}
+ .app-shell.tv-mode .tv-region-capacity-only .tv-region-products-table,.app-shell.tv-mode .tv-region-capacity-only .tv-region-products-table tbody th{font-size:18px}
+}

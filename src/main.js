@@ -11,3 +11,9 @@ createApp(App).mount('#app')
 import './styles/session-alerts.css'
 
 import './styles/workbench-layout.css'
+
+import './styles/tv-mode.css'
+
+import './styles/tv-overview-scope.css'
+
+import './styles/tv-workbench.css'

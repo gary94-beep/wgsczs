@@ -111,6 +111,8 @@ function init() {
     var phone = normalizeMobile(find(value, ['userphone', 'phone', 'mobile', 'userPhone', 'mobileno']));
     if (!/^1\d{10}$/.test(phone)) phone = normalizeMobile(find(CustomizeUtil.getMobile(token), ['userphone', 'phone', 'mobile', 'userPhone', 'mobileno']));
     if (!/^1\d{10}$/.test(phone)) throw new Error('00008: token未解析到手机号');
+    var permissions=sql('SELECT role FROM app_open_api_c003_wgsc_permission_1 WHERE phone=#{phone} ORDER BY id DESC LIMIT 1',{phone:phone},true);
+    for(var pi=0;pi<permissions.length;pi++)if(String(permissions[pi].role)==='4')throw new Error('装维账号仅可查看装维模块');
     return { signedIn: true };
   }
 

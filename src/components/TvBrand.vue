@@ -1,0 +1,1 @@
+<template><span class="tv-brand-lockup"><svg viewBox="0 0 52 48" aria-hidden="true"><path d="M26 1 51 15 26 29 1 15Z" fill="#16d6e7"/><path d="m1 29 11-6 14 8 14-8 11 6-25 15Z" fill="#249df0"/></svg><span>网格生产<small>AI 助手</small></span></span></template>

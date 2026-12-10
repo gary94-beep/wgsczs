@@ -10,6 +10,7 @@ export const mockGrids = [
 ]
 
 export const mockPermissions = {
+  '13800000004': {name:'张师傅',phone:'13800000004',role:'installer',cityName:'中山市',branchId:'',branchName:'',gridId:'',gridName:'',isSuperAdmin:false},
   '13800000009': { name: '超级管理员', phone: '13800000009', role: 'city', cityName: '中山市', isSuperAdmin: true },
   '13800000000': { name: '市公司主管', phone: '13800000000', role: 'city', cityName: '中山市' },
   '13800000001': { name: '城区分公司领导', phone: '13800000001', role: 'branch', branchId: 'B01', branchName: '城区分公司' },

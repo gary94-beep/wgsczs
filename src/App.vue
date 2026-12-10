@@ -1,14 +1,17 @@
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{'tv-mode':tvSelected,'tv-authenticated':tvActive}" :style="tvShellStyle">
+    <TvModeToolbar v-if="tvActive" :stage="stage" :scope="scopeName" :admin="user.isSuperAdmin===true" :fullscreen="fullscreen" :fullscreen-supported="fullscreenSupported" :hint="fullscreenHint" @navigate="navigateTv" @fullscreen="toggleFullscreen" @exit="leaveTv" />
     <main v-if="sessionChecking" class="session-check" role="status"><span class="session-spinner" aria-hidden="true"></span><p>正在验证登录状态…</p></main>
     <main v-else-if="page === 'login'" class="login-page">
+      <button v-if="tvSelected" type="button" class="tv-login-exit" @click="leaveTv">退出电视模式</button>
       <section class="brand-panel">
-        <BrandHeading />
+        <div v-if="tvSelected" class="tv-login-brand"><TvBrand/><h1>产能数据集中查<br>经营分析有依据</h1><div class="tv-product-tags"><span>放号</span><span>高套</span><span>手宽新增</span></div><div class="tv-login-modules"><span>宽带一号工程</span><span>宽带攻坚调度</span><span>队伍盯控</span><span>产能速查</span><span>生产总览</span></div></div>
+        <BrandHeading v-else />
       </section>
       <section class="login-card">
-        <h2>欢迎登录</h2>
+        <h2>欢迎登录</h2><p v-if="tvSelected" class="tv-login-subtitle">请使用OA手机号</p><div v-if="tvSelected" class="tv-login-methods"><span>短信登录</span><button type="button" :disabled="loading || codeSending" @click="oneClickLogin">本机号码一键登录</button></div>
         <label class="login-field"><span>手机号</span><input v-model.trim="loginPhone" type="tel" maxlength="11"
-            placeholder="请输入手机号" /></label>
+            :placeholder="tvSelected ? '请输入OA手机号' : '请输入手机号'" /></label>
         <label class="login-field"><span>验证码</span>
           <div class="code-row"><input v-model.trim="loginCode" type="tel" maxlength="6" placeholder="请输入验证码" /><button
               type="button" :disabled="loading || codeSending || codeCountdown > 0" @click="sendCode">{{ codeSending ?
@@ -27,15 +30,15 @@
           <div class="network-guide-row"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/></svg><span class="network-type">4G / 5G</span><span class="network-action">建议使用 <strong>一键登录</strong></span></div>
           <div class="network-guide-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a14 14 0 0 1 18 0M6 11.5a9 9 0 0 1 12 0M9 15a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19" r=".7"/></svg><span class="network-type">Wi-Fi 网络</span><span class="network-action">请选择 <strong>短信登录</strong></span></div>
         </div>
-        <div v-if="isMock" class="demo-accounts"><span>演示身份</span><button type="button"
+        <p v-if="tvSelected" class="tv-login-support">无权限或遇到其他问题，请联系管理员</p><div v-if="isMock" class="demo-accounts"><span>演示身份</span><button type="button"
             @click="loginPhone = '13800000009'">超管</button><button type="button"
             @click="loginPhone = '13800000000'">市公司</button><button type="button"
             @click="loginPhone = '13800000001'">分公司</button><button type="button"
-            @click="loginPhone = '13800000003'">网格长</button></div>
+            @click="loginPhone = '13800000003'">网格长</button><button type="button" @click="loginPhone='13800000004'">装维</button></div>
       </section>
     </main>
-    <main v-else class="dashboard-page" :class="{'workbench-page':stage === 'workbench','production-overview-page':stage === 'overview','broadband-page':stage === 'broadband'}">
-      <header v-if="stage === 'workbench'" class="top-bar">
+    <main v-else class="dashboard-page" :data-stage="stage" :class="{'workbench-page':stage === 'workbench','production-overview-page':stage === 'overview','broadband-page':stage === 'broadband'}">
+      <header v-if="stage === 'workbench' && !tvActive" class="top-bar">
         <div>
           <BrandHeading compact />
           <p>{{ scopeName }} · {{ roleLabel }} <em v-if="isMock">演示数据</em></p>
@@ -46,7 +49,7 @@
       <nav v-if="stage !== 'workbench'" class="breadcrumbs" aria-label="当前位置">
         <button type="button" @click="goWorkbench">工作台</button><span>›</span>
         <template v-if="stage === 'warnings'"><strong>队伍盯控</strong></template><template v-else-if="stage === 'monitor'"><button type="button" @click="openMonitor">队伍盯控</button><span>›</span><strong>{{ isChangeAlert ? '异动预警' : '低产预警' }}</strong></template>
-        <template v-else-if="stage === 'campus'"><strong>校园生产管理</strong></template>
+        <template v-else-if="stage === 'installerOrders' || stage === 'installerSalary'"><strong>{{ stage==='installerOrders'?'上门配餐':'装维薪酬' }}</strong></template><template v-else-if="stage === 'campus'"><strong>校园生产管理</strong></template>
         <template v-else-if="stage === 'search'"><strong>产能速查</strong></template>
         <template v-else-if="stage === 'broadband'"><strong>宽带一号工程专项</strong></template>
         <template v-else-if="stage === 'rollout'"><strong>宽带攻坚调度</strong></template>
@@ -69,32 +72,38 @@
       </nav>
       <template v-if="stage === 'workbench'">
         <section class="workbench-heading">
-          <h2>工作台</h2><button type="button" class="workbench-logout" :disabled="logoutBusy" @click="handleLogout" aria-label="退出登录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m5-12 4 4-4 4m-7-4h11"/></svg>{{ logoutBusy ? '登出中…' : '登出' }}</button>
+          <h2>工作台</h2><span v-if="tvActive" class="tv-workbench-subtitle">生产运营 · 一屏直达</span><span v-if="tvActive" class="tv-workbench-scope">{{ scopeName }} · {{ roleLabel }}</span><div class="workbench-actions"><button v-if="!tvActive&&user.role!=='installer'" type="button" class="workbench-tv-button" title="适配65寸电视横屏展示" @click="enterTv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>电视模式</button><button type="button" class="workbench-logout" :disabled="logoutBusy" @click="handleLogout" aria-label="退出登录"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m5-12 4 4-4 4m-7-4h11"/></svg>{{ logoutBusy ? '登出中…' : tvActive ? '退出登录' : '登出' }}</button></div>
         </section>
+        <section v-if="tvActive" class="tv-workbench-hero"><div><h1>一屏掌握生产进度</h1><div class="tv-product-tags"><span>放号</span><span>高套</span><span>手宽新增</span></div></div><div class="tv-hero-art" aria-hidden="true"><i></i><i></i><i></i></div></section>
         <section class="workbench-menu" aria-label="工作台菜单">
-          <h3 class="workbench-group-title">宽带专项</h3>
+          <template v-if="user.role!=='installer'"><h3 class="workbench-group-title">宽带专项</h3>
           <button class="workbench-feature" type="button" @click="openBroadband"><span class="menu-icon menu-icon-blue"><i class="broadband-icon" :style="broadbandIconStyle" aria-hidden="true"></i></span><span class="menu-copy"><strong>宽带一号工程</strong></span><i class="menu-chevron" aria-hidden="true"></i></button>
           <button class="workbench-feature" type="button" @click="openRollout"><span class="menu-icon menu-icon-blue"><i class="menu-glyph menu-glyph-alert" :style="rolloutDispatchStyle" aria-hidden="true"></i></span><span class="menu-copy"><strong>宽带攻坚调度</strong></span><i class="menu-chevron" aria-hidden="true"></i></button>
           <h3 class="workbench-group-title">生产管理</h3>
           <button class="workbench-half" type="button" @click="openMonitor"><span class="menu-icon menu-icon-green"><i
                 class="menu-glyph menu-glyph-alert" :style="teamNavIconStyle" aria-hidden="true"></i></span><span
-              class="menu-copy"><strong>队伍盯控</strong></span><i class="menu-chevron" aria-hidden="true"></i></button>
+              class="menu-copy"><strong>队伍盯控</strong><small v-if="tvActive">分公司对比，低产异动定位</small></span><i class="menu-chevron" aria-hidden="true"></i></button>
           <button class="workbench-half" type="button" @click="openSearch"><span class="menu-icon menu-icon-green"><i
                 class="menu-glyph menu-glyph-search" aria-hidden="true"></i></span><span
-              class="menu-copy"><strong>产能速查</strong></span><i class="menu-chevron" aria-hidden="true"></i></button>
+              class="menu-copy"><strong>产能速查</strong><small v-if="tvActive">按人员或渠道快速查产能</small></span><i class="menu-chevron" aria-hidden="true"></i></button>
           <button class="workbench-wide" type="button" @click="goOverview"><span class="menu-icon menu-icon-blue"><i
                 class="menu-glyph menu-glyph-overview" aria-hidden="true"></i></span><span
-              class="menu-copy"><strong>生产总览</strong></span><i class="menu-chevron" aria-hidden="true"></i></button>
-          <button class="workbench-admin" v-if="user.isSuperAdmin" type="button" @click="openImports"><span class="menu-icon menu-icon-blue"><i class="data-import-icon" :style="dataImportIconStyle" aria-hidden="true"></i></span><span class="menu-copy"><strong>数据导入</strong></span><i class="menu-chevron" aria-hidden="true"></i></button>
+              class="menu-copy"><strong>生产总览</strong><small v-if="tvActive">看日月产能与三档目标</small></span><i class="menu-chevron" aria-hidden="true"></i></button>
+          </template>
+          <h3 class="workbench-group-title">{{ tvActive && user.isSuperAdmin ? '装维与数据' : '装维专区' }}</h3>
+          <button class="workbench-half" type="button" @click="openInstaller('orders')"><span class="menu-icon menu-icon-blue"><InstallerIcon name="home"/></span><span class="menu-copy"><strong>上门配餐</strong><small v-if="tvActive">查上门工单，复制推荐方案</small></span><i class="menu-chevron" aria-hidden="true"></i></button>
+          <button class="workbench-half" type="button" @click="openInstaller('salary')"><span class="menu-icon menu-icon-green"><InstallerIcon name="money"/></span><span class="menu-copy"><strong>装维薪酬</strong><small v-if="tvActive">按月份查看人员薪酬与成本</small></span><i class="menu-chevron" aria-hidden="true"></i></button>
+          <button class="workbench-admin" v-if="user.isSuperAdmin&&user.role!=='installer'" type="button" @click="openImports"><span class="menu-icon menu-icon-blue"><i class="data-import-icon" :style="dataImportIconStyle" aria-hidden="true"></i></span><span class="menu-copy"><strong>数据导入</strong><small v-if="tvActive">导入目标、工单及薪酬数据</small></span><span v-if="tvActive" class="tv-admin-badge">管理员</span><i class="menu-chevron" aria-hidden="true"></i></button>
         </section>
+        <footer v-if="tvActive" class="tv-workbench-footer"><span>网格生产 AI 助手</span></footer>
       </template>
       <template v-else-if="stage === 'imports' && user.isSuperAdmin">
         <header class="drill-page-title"><h2>数据导入</h2><p>{{ scopeName }}</p></header>
         <section class="import-legend" aria-label="图标说明">
-          <span><i class="action-icon download-icon" aria-hidden="true"></i>下载模板</span>
+          <strong v-if="tvActive" class="tv-import-steps">① 下载模板　→　② 按模板填写　→　③ 导入数据</strong><span><i class="action-icon download-icon" aria-hidden="true"></i>下载模板</span>
           <span><i class="action-icon upload-icon" aria-hidden="true"></i>导入数据</span>
         </section>
-        <section class="import-navigation" aria-label="数据导入导航">
+        <div class="imports-layout"><section class="import-navigation" aria-label="数据导入导航">
           <template v-for="group in importConfig" :key="group.title">
             <template v-if="group.show">
               <h3>{{ group.title }}</h3>
@@ -106,38 +115,45 @@
                 <div class="target-actions">
                   <!-- 下载模板按钮 -->
                   <button type="button" class="icon-action" :disabled="loading || !templateGetters[item.key]" title="下载模板" @click="handleDownloadTemplate(item)">
-                    <span class="action-icon download-icon" aria-hidden="true"></span>
+                    <span class="action-icon download-icon" aria-hidden="true"></span><small v-if="tvActive">模板</small>
                   </button>
+                  <button v-if="['installerOrder','installerComplaint'].includes(item.key)" type="button" class="icon-action" :disabled="loading" title="一键清除当前类型工单" @click="requestInstallerClear(item.key==='installerComplaint'?'complaint':'orders')"><span aria-hidden="true">⌫</span><small>清除</small></button>
                   <!-- 导入数据按钮 -->
                   <button type="button" class="icon-action" :disabled="loading || !item.parse" title="导入数据" @click="triggerImport(item)">
-                    <span class="action-icon upload-icon" aria-hidden="true"></span>
+                    <span class="action-icon upload-icon" aria-hidden="true"></span><small v-if="tvActive">导入</small>
                   </button>
                 </div>
               </div>
             </template>
           </template>
         </section>
-        <UsageLogExport :permission="user" :token="token" />
+        <aside class="import-support"><section v-if="tvActive" class="tv-import-guidance"><h3>导入提示</h3><ol><li>下载当前模板，保留表头及字段格式。</li><li>目标月份按 YYYY-MM 填写。</li><li>同一区域、产品按月份维护目标。</li><li>产品目标支持日/月底线、基础、挑战值。</li></ol></section><UsageLogExport :permission="user" :token="token" /></aside></div>
       </template>
       <template v-else-if="stage === 'overview'">
-        <div class="overview-module-top"><header class="overview-module-heading"><div class="overview-module-row"><h2>生产总览</h2><div class="overview-module-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ scopeName }}</span><span>{{ overviewPeriod==='day'?'日数据截至':'月数据截至' }} {{ overviewPeriod==='day'?dailyLabel(selectedCapacityClock):selectedCapacityClock.statDate||'暂无' }}</span><em v-if="isMock">示意数据</em></div><button type="button" class="overview-module-refresh" :disabled="loading" @click="refreshDashboard" aria-label="刷新生产总览">↻<small>刷新</small></button></div></header></div>
-        <section class="overview-controls" aria-label="生产类型和数据来源">
+        <div class="overview-module-top"><header class="overview-module-heading"><div class="overview-module-row"><h2>生产总览</h2><p v-if="tvActive" class="tv-module-description">看区域产能，找经营短板</p><div class="overview-module-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ tvActive?tvOverviewScope.label:scopeName }}</span><span>{{ overviewPeriod==='day'?'日数据截至':'月数据截至' }} {{ overviewPeriod==='day'?dailyLabel(selectedCapacityClock):selectedCapacityClock.statDate||'暂无' }}</span><em v-if="isMock">示意数据</em></div><button v-if="tvActive&&(aiAnalysis.loading||aiAnalysis.error||aiAnswerOverview)" type="button" class="tv-overview-ai-trigger" @click="tvOverviewAiOpen=true">经营分析</button><button type="button" class="overview-module-refresh" :disabled="loading" @click="refreshDashboard" aria-label="刷新生产总览">↻<small>刷新</small></button></div></header></div>
+        <section class="overview-controls" :class="{'tv-overview-scoped':tvActive}" aria-label="生产类型和数据来源">
           <ChannelTypeFilter v-model="selectedChannelType" @update:model-value="selectedChannel = ''" />
+          <div v-if="tvActive" class="tv-overview-scope-filters" role="group" aria-label="生产总览区域筛选">
+            <label>分公司<select :value="tvOverviewScope.branchId" aria-label="总览分公司" :disabled="user.role!=='city'" @change="changeTvOverviewBranch($event.target.value)"><option v-if="user.role==='city'" value="">全市</option><option v-for="branch in tvOverviewBranches" :key="branch.branchId" :value="branch.branchId">{{ branch.branchName }}</option></select></label>
+            <label>网格<select :value="tvOverviewScope.gridId" aria-label="总览网格" :disabled="user.role==='grid'" @change="changeTvOverviewGrid($event.target.value)"><option v-if="user.role!=='grid'" value="">全部网格</option><option v-for="grid in tvOverviewGrids" :key="grid.gridId" :value="grid.gridId">{{ grid.gridName }}</option></select></label>
+          </div>
           <div class="overview-source-tags"><span class="overview-source-capacity"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0M4 18c0 4 16 4 16 0"/></svg>产能 · 系统取数</span><span v-if="!selectedChannelType" class="overview-source-target"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-10m-5 0h5v5"/></svg>目标 · 市公司导入</span></div>
+          <div v-if="tvActive" class="board-period tv-overview-period" role="group" aria-label="看板统计周期"><button v-for="option in [{id:'day',label:'日'},{id:'month',label:'月'}]" :key="option.id" type="button" :aria-pressed="overviewPeriod===option.id" :class="{active:overviewPeriod===option.id}" @click="overviewPeriod=option.id">{{ option.label }}</button></div>
         </section>
-        <ProductionBoard v-model:period="overviewPeriod" :items="overview" :scope="scopeName" :stat-date="selectedCapacityClock.statDate" :daily-stat-date="selectedCapacityClock.dailyStatDate" :daily-stat-hour="selectedCapacityClock.dailyStatHour" :demo="isMock"
-          :show-targets="!selectedChannelType" :clickable="user.role !== 'grid'" @open="openProduct" />
+        <ProductionBoard :television="tvActive" v-model:period="overviewPeriod" :items="tvActive?tvOverviewItems:overview" :scope="tvActive?tvOverviewScope.label:scopeName" :stat-date="selectedCapacityClock.statDate" :daily-stat-date="selectedCapacityClock.dailyStatDate" :daily-stat-hour="selectedCapacityClock.dailyStatHour" :demo="isMock"
+          :show-targets="!selectedChannelType" :clickable="!tvActive&&user.role !== 'grid'" @open="openProduct" />
+        <TvRegionBoard v-if="tvActive" :groups="tvComparisonGroups" :period="overviewPeriod" :level="tvOverviewScope.level==='city'?'city':'branch'" :show-targets="!selectedChannelType" :title="tvOverviewScope.gridId?tvOverviewScope.label+'产能明细':undefined" />
         <!-- AI 分析结果 -->
-        <section v-if="aiAnalysis.loading || aiAnalysis.error || aiAnswerOverview" class="ai-analysis-card">
+        <section v-if="(aiAnalysis.loading || aiAnalysis.error || aiAnswerOverview)&&(!tvActive||tvOverviewAiOpen)" class="ai-analysis-card" :class="{'tv-overview-ai-modal':tvActive}" :role="tvActive?'dialog':undefined" :aria-modal="tvActive?'true':undefined" aria-label="AI 经营分析" tabindex="-1" @keydown.esc="tvOverviewAiOpen=false">
           <header class="ai-analysis-head">
-            <h3>AI 经营分析</h3>
+            <h3>AI 经营分析</h3><button v-if="tvActive" type="button" class="tv-overview-ai-close" aria-label="关闭经营分析" @click="tvOverviewAiOpen=false">关闭 ×</button>
             <span v-if="aiUpdatedAtOverview">更新于 {{ formatTime(aiUpdatedAtOverview) }}</span>
           </header>
           <p v-if="aiAnalysis.loading" class="ai-analysis-hint">加载中...</p>
           <p v-else-if="aiAnalysis.error" class="ai-analysis-error">{{ aiAnalysis.error }}</p>
           <AiAnalysisContent v-else :answer="aiAnswerOverview" :demo="isMock" />
         </section>
-        <section class="product-section">
+        <section v-if="!tvActive" class="product-section">
           <div class="section-head">
             <h2>{{ selectedChannelType ? '产能表现' : '产能与目标' }}</h2><span v-if="user.role !== 'grid'">点击指标查看下级</span>
           </div>
@@ -196,9 +212,7 @@
             :clickable="false" />
         </section>
       </template>
-      <template v-else-if="stage === 'warnings'">
-        <TeamControl :permission="user" :products="dashboard.products" :token="token" :demo="isMock" :navigation-state="teamNavigation" @navigation-change="teamNavigation=$event" />
-      </template>
+      <template v-else-if="stage === 'warnings'"></template>
       <template v-else-if="stage === 'monitor' || stage === 'alerts'">
         <section class="alert-heading">
           <h2>{{ isChangeAlert ? '异动预警' : '低产预警' }}</h2><span>{{ stage === 'monitor' ? monitorScopeLabel :
@@ -318,20 +332,26 @@
           :product-name="libraryProduct?.productName" :can-edit="false" :busy="loading" @copied="showToast('话术已复制')"
           @error="showToast($event, 'warning')" />
       </template>
-      <template v-else-if="stage === 'search'">
-        <CapacitySearch :dashboard="dashboard" :grid-ids="scopeGridIds" :scope="scopeName" :demo="isMock"
-          :query-api="searchQuery" />
-      </template>
+      <template v-else-if="stage === 'search'"></template>
       <template v-else-if="stage === 'campus'">
         <CampusAnalysis :phone="user.phone" :token="token" />
       </template>
-      <template v-else-if="stage === 'rollout'">
-        <BroadbandRollout :permission="user" :token="token" :navigation-state="rolloutNavigation" @navigation-change="rolloutNavigation=$event" />
-      </template>
-      <template v-else-if="stage === 'broadband'">
-        <BroadbandAnalysis :navigation-state="broadbandNavigation" @navigation-change="broadbandNavigation = $event" @back-to-workbench="goWorkbench" :permission="user" :organization="dashboard.organization" :stat-date="selectedCapacityClock.statDate" :scope="scopeName" :token="token" />
-      </template>
-      <nav v-if="stage !== 'workbench'" class="bottom-nav" aria-label="主导航"><button type="button"
+      <template v-else-if="stage==='installerOrders'||stage==='installerSalary'"></template>
+      <template v-else-if="stage === 'rollout'"></template>
+      <template v-else-if="stage === 'broadband'"></template>
+      <KeepAlive :key="token+':'+moduleCacheVersion+':'+installerRefreshVersion" :max="10">
+        <TeamControl key="TeamControl" v-if="stage === 'warnings'" :television="tvActive" :permission="user" :products="dashboard.products" :token="token" :demo="isMock" :navigation-state="teamNavigation" @navigation-change="teamNavigation=$event" />
+        <CapacitySearch key="CapacitySearch" v-else-if="stage === 'search'" :television="tvActive" :dashboard="dashboard" :grid-ids="scopeGridIds" :scope="scopeName" :demo="isMock"
+          :query-api="searchQuery" />
+        <BroadbandRollout key="BroadbandRollout" v-else-if="stage === 'rollout'" :television="tvActive" :permission="user" :token="token" :navigation-state="rolloutNavigation" @navigation-change="rolloutNavigation=$event" />
+        <BroadbandAnalysis key="BroadbandAnalysis" v-else-if="stage === 'broadband'" :television="tvActive" :navigation-state="broadbandNavigation" @navigation-change="broadbandNavigation = $event" @back-to-workbench="goWorkbench" :permission="user" :organization="dashboard.organization" :stat-date="selectedCapacityClock.statDate" :scope="scopeName" :token="token" />
+        <TvInstallerWorkspace v-else-if="stage==='installerOrders'&&tvActive" key="orders-TvInstallerWorkspace" module="orders" :permission="user" :token="token" :navigation-state="installerNavigation.orders" @navigation-change="installerNavigation.orders=$event" @import-request="importInstallerFromPage" @template-request="downloadInstallerTemplate" @clear-request="requestInstallerClear"/>
+        <InstallerWorkspace v-else-if="stage==='installerOrders'&&!tvActive" key="orders-InstallerWorkspace" module="orders" :permission="user" :token="token" :navigation-state="installerNavigation.orders" @navigation-change="installerNavigation.orders=$event" @import-request="importInstallerFromPage" @template-request="downloadInstallerTemplate" @clear-request="requestInstallerClear"/>
+        <TvInstallerWorkspace v-else-if="stage==='installerSalary'&&tvActive" key="salary-TvInstallerWorkspace" module="salary" :permission="user" :token="token" :navigation-state="installerNavigation.salary" @navigation-change="installerNavigation.salary=$event" @import-request="importInstallerFromPage" @template-request="downloadInstallerTemplate" @clear-request="requestInstallerClear"/>
+        <InstallerWorkspace v-else-if="stage==='installerSalary'&&!tvActive" key="salary-InstallerWorkspace" module="salary" :permission="user" :token="token" :navigation-state="installerNavigation.salary" @navigation-change="installerNavigation.salary=$event" @import-request="importInstallerFromPage" @template-request="downloadInstallerTemplate" @clear-request="requestInstallerClear"/>
+      </KeepAlive>
+      <nav v-if="stage!=='workbench'&&user.role==='installer'" class="bottom-nav" aria-label="装维主导航"><button type="button" @click="goWorkbench"><InstallerIcon name="home"/><span>工作台</span></button><button type="button" :class="{active:stage==='installerOrders'}" @click="openInstaller('orders')"><InstallerIcon name="file"/><span>上门配餐</span></button><button type="button" :class="{active:stage==='installerSalary'}" @click="openInstaller('salary')"><InstallerIcon name="money"/><span>装维薪酬</span></button></nav>
+      <nav v-else-if="stage !== 'workbench'" class="bottom-nav" aria-label="主导航"><button type="button"
           :class="{ active: stage === 'campus' }" @click="goWorkbench"><i class="bottom-icon bottom-home"
             aria-hidden="true"></i><span>工作台</span></button><button type="button"
           :class="{ active: stage === 'broadband' }" @click="openBroadband"><i
@@ -341,6 +361,7 @@
     </main>
     <main v-if="loading" class="loading-mask"><span class="loading-spinner"></span><span>加载中...</span></main>
     <div v-if="toast.show" class="toast" :class="toast.type">{{ toast.message }}</div>
+    <div v-if="installerClearTarget" class="import-error-mask" @click.self="!installerClearing&&(installerClearTarget='')"><section class="import-error-sheet installer-clear-dialog" role="dialog" aria-modal="true" aria-label="清除工单确认"><header><h3>清除{{ installerClearTarget==='complaint'?'投诉单':'开通及提速单' }}</h3></header><p>清除范围：{{ installerClearTarget==='complaint'?'投诉单':'开通及提速单' }}的全部工单。清除后可重新导入最新数据。</p><p>确认清除后，原工单数据将被删除。</p><footer><button type="button" :disabled="installerClearing" @click="installerClearTarget=''">取消</button><button type="button" :disabled="installerClearing" @click="confirmInstallerClear">{{ installerClearing?'正在清除…':'确认清除' }}</button></footer></section></div>
     <!-- 全局唯一的文件上传组件 -->
     <input ref="unifiedFileInput" type="file" accept=".xlsx,.xls,.csv" hidden @change="handleUnifiedFileChange" />
     <div v-if="importErrorVisible" class="import-error-mask" @click.self="importErrorVisible = false">
@@ -359,6 +380,10 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, provide, reactive, ref, watch } from 'vue'
 import {dailyLabel,dailyDate} from './utils/dailyReporting.js'
+import TvModeToolbar from './components/TvModeToolbar.vue'
+import TvBrand from './components/TvBrand.vue'
+import TvRegionBoard from './components/TvRegionBoard.vue'
+import {useDisplayMode} from './composables/useDisplayMode.js'
 import {createBrowserNavigation} from './utils/browserNavigation.js'
 import {installSwipeBack} from './utils/swipeBack.js'
 import {createSessionPersistence,isExpiredSessionError} from './utils/sessionPersistence.js'
@@ -388,6 +413,11 @@ import channelWarningIcon from './assets/ui-icons/store.svg'
 import CapacitySearch from './components/CapacitySearch.vue'
 import {clearTeamControlCache} from './utils/teamControlCache.js'
 import TeamControl from './components/TeamControl.vue'
+import InstallerWorkspace from './components/InstallerWorkspace.vue'
+import TvInstallerWorkspace from './components/TvInstallerWorkspace.vue'
+import InstallerIcon from './components/InstallerIcon.vue'
+import {fetchInstallerMeta,importInstallerData,clearInstallerData} from './api/installer.js'
+import {installerOrderRows,installerComplaintRows,installerSalaryRows,installerTemplate,parseInstallerFile} from './utils/imports/installer.js'
 import UsageLogExport from './components/UsageLogExport.vue'
 import {createUsageTracker,notifyUsageExport} from './utils/usageTracking.js'
 import {recordUsageEvents} from './api/usageLogs.js'
@@ -433,6 +463,12 @@ try{persistentStorage=window.localStorage}catch{/* Browsers may forbid persisten
 const sessionStore=createSessionPersistence(persistentStorage,['wgsc-session-v1',import.meta.env.VITE_APP_ID||'',import.meta.env.VITE_ACTIVITY_ID||'',isMock?'mock':'real'].join(':'))
 const cancelledSession=()=>Object.assign(new Error('登录状态已变化'),{cancelled:true})
 const stage = ref('workbench')
+const {tvActive,tvSelected,tvShellStyle,fullscreen,fullscreenHint,fullscreenSupported,enterTv,leaveTv,toggleFullscreen}=useDisplayMode(computed(()=>page.value==='dashboard'))
+function navigateTv(destination){
+ const actions={workbench:goWorkbench,overview:goOverview,broadband:openBroadband,rollout:openRollout,warnings:openMonitor,search:openSearch,imports:openImports,installerOrders:()=>openInstaller('orders'),installerSalary:()=>openInstaller('salary')}
+ actions[destination]?.()
+}
+
 const loading = ref(false)
 const token = ref('')
 const loginPhone = ref('')
@@ -445,7 +481,7 @@ const agreedToTerms = ref(false)
 const user = reactive({ name: '', phone: '', role: '', branchId: '', branchName: '', gridId: '', gridName: '', cityName: '', isSuperAdmin: false })
 const dashboard = reactive({ organization: { cityName: '', branches: [], grids: [] }, statDate: '', missingCapacityIsZero: false, dailyStatDate: undefined, dailyStatHour: '', products: [], targets: [], rows: [], dailyRows: [], salesScripts: [] })
 const usageTracker=createUsageTracker(recordUsageEvents,{onError:()=>{}})
-const usageModules={workbench:'工作台',imports:'数据导入',overview:'生产总览',branches:'生产总览',grids:'生产总览',alerts:'低产预警',monitor:'低产预警',warnings:'队伍盯控',search:'产能速查',rollout:'宽带攻坚调度',broadband:'宽带一号工程',campus:'校园生产管理',scripts:'经典话术'}
+const usageModules={workbench:'工作台',imports:'数据导入',overview:'生产总览',branches:'生产总览',grids:'生产总览',alerts:'低产预警',monitor:'低产预警',warnings:'队伍盯控',search:'产能速查',rollout:'宽带攻坚调度',broadband:'宽带一号工程',campus:'校园生产管理',scripts:'经典话术',installerOrders:'上门配餐',installerSalary:'装维薪酬'}
 let lastUsageModule=''
 watch([page,stage],()=>{
  if(page.value!=='dashboard'){lastUsageModule='';return}
@@ -516,6 +552,9 @@ const importConfig = [
      show: false
   },
   {
+    title:'装维数据',items:[{key:'installerOrder',label:'开通及提速单',icon:'单',color:'blue',parse:installerOrderRows},{key:'installerComplaint',label:'投诉单配餐',icon:'诉',color:'blue',parse:installerComplaintRows},{key:'installerSalary',label:'装维薪酬',icon:'薪',color:'green',parse:installerSalaryRows}],show:true
+  },
+  {
     title: '目标管理',
     items: [
       { key: 'target', label: '产品目标', icon: '产', color: 'yellow', parse: 'target' },
@@ -527,6 +566,9 @@ const importConfig = [
   }
 ]
 const templateGetters = {
+  installerOrder:()=>['装维上门工单配餐_导入模板.csv',installerTemplate('orders')],
+  installerComplaint:()=>['投诉单配餐_导入模板.csv',installerTemplate('complaint')],
+  installerSalary:()=>['装维薪酬_导入模板.csv',installerTemplate('salary')],
   permission: () => ['人员权限表导入模板.csv', permissionTemplateCsv()],
   channelInfo: () => ['渠道维度表导入模板.csv', channelInfoTemplateCsv()],
   terminal: () => ['末梢维度表导入模板.csv', terminalInfoTemplateCsv()],
@@ -560,6 +602,16 @@ function handleDownloadTemplate(item) {
     showToast(err.message || '模板下载失败', 'error')
   }
 }
+const moduleCacheVersion=ref(0)
+const installerRefreshVersion=ref(0)
+const installerClearTarget=ref(''),installerClearing=ref(false)
+function requestInstallerClear(kind){if(!user.isSuperAdmin||user.role==='installer'||!['orders','complaint'].includes(kind))return;installerClearTarget.value=kind}
+async function confirmInstallerClear(){if(installerClearing.value||!installerClearTarget.value||!user.isSuperAdmin||user.role==='installer')return;const kind=installerClearTarget.value,sessionToken=token.value;installerClearing.value=true;try{const result=await clearInstallerData(kind,sessionToken,user.phone);if(sessionToken!==token.value)return;installerClearTarget.value='';installerRefreshVersion.value++;showToast(`已清除 ${result.cleared} 条工单，可重新导入最新数据`)}catch(e){showToast(e.message||'清除失败','error')}finally{installerClearing.value=false}}
+
+const installerImportKey=kind=>({orders:'installerOrder',complaint:'installerComplaint',salary:'installerSalary'})[kind]
+function installerImportItem(kind){return importConfig.flatMap(group=>group.items).find(item=>item.key===installerImportKey(kind))}
+function importInstallerFromPage(kind){const item=installerImportItem(kind);if(item)triggerImport(item)}
+function downloadInstallerTemplate(kind){if(!user.isSuperAdmin||user.role==='installer')return;const item=installerImportItem(kind);if(item)handleDownloadTemplate(item)}
 function triggerImport(item) {
   if (user.isSuperAdmin !== true) return showToast('仅超级管理员可导入', 'warning')
   if (!item.parse) return showToast('该功能正在开发中', 'warning')
@@ -581,9 +633,12 @@ async function handleUnifiedFileChange(event) {
   if (file.size > 5 * 1024 * 1024) return showToast('文件过大，请控制在 5MB 以内', 'warning')
   loading.value = true
   try {
-    const data = await parseExcelFile(file)
+    const installerKind=({installerOrder:'orders',installerComplaint:'complaint',installerSalary:'salary'})[item.key]
+    const data = installerKind?await parseInstallerFile(file,installerKind):await parseExcelFile(file)
     let rows = item.parse(data)
-    if (item.isCapacity) {
+    if(['installerOrder','installerComplaint','installerSalary'].includes(item.key)){
+      const result=await importInstallerData(item.key==='installerOrder'?'orders':item.key==='installerComplaint'?'complaint':'salary',rows,token.value,user.phone);handleImportResult(result);if(result.success>0)installerRefreshVersion.value++
+    } else if (item.isCapacity) {
       rows = normalizeCapacityRows(rows)
       // 【新增逻辑】：为了兼容后端的统一入口，将日表Key转换为基础表Key
       let targetKey = item.key
@@ -645,8 +700,8 @@ const scriptFileInput = ref(null)
 const targetFileInput = ref(null)
 const scriptProductId = ref('')
 const scriptReturnStage = ref('monitor')
-const scopeName = computed(() => user.role === 'city' ? dashboard.organization.cityName : user.role === 'grid' ? user.gridName : user.branchName)
-const roleLabel = computed(() => user.isSuperAdmin === true ? '超级管理员' : ({ city: '市公司', branch: '分公司', grid: '网格长' })[user.role] || '')
+const scopeName = computed(() => user.role==='installer'?user.name:user.role === 'city' ? dashboard.organization.cityName : user.role === 'grid' ? user.gridName : user.branchName)
+const roleLabel = computed(() => user.isSuperAdmin === true ? '超级管理员' : ({ city: '市公司', branch: '分公司', grid: '网格长', installer:'装维人员' })[user.role] || '')
 const overviewLabel = computed(() => ({ city: '全市生产总览', branch: '分公司生产总览', grid: '网格生产总览' })[user.role] || '生产总览')
 const selectedProduct = computed(() => dashboard.products.find(item => item.productId === selectedProductId.value))
 const activeProduct = computed(() => dashboard.products.find(item => item.productId === (stage.value === 'monitor' ? monitorProductId.value : selectedProductId.value)))
@@ -668,18 +723,9 @@ function aiEntry(type, id) {
   return aiAnalysis.byScope[aiScopeKey(type, id, currentType)] || null 
 }
 const aiAnalysis = reactive({ loading: false, error: '', byScope: {} })
-const aiAnswerOverview = computed(() => {
-  if (user.role === 'city') return aiEntry('city', '全市')?.answer || ''
-  if (user.role === 'branch') return aiEntry('branch', user.branchId)?.answer || ''
-  if (user.role === 'grid') return aiEntry('grid', user.gridId)?.answer || ''
-  return ''
-})
-const aiUpdatedAtOverview = computed(() => {
-  if (user.role === 'city') return aiEntry('city', '全市')?.updatedAt || ''
-  if (user.role === 'branch') return aiEntry('branch', user.branchId)?.updatedAt || ''
-  if (user.role === 'grid') return aiEntry('grid', user.gridId)?.updatedAt || ''
-  return ''
-})
+const overviewAiScope=computed(()=>tvActive.value?tvOverviewScope.value:{level:user.role,id:user.role==='city'?'全市':user.role==='branch'?user.branchId:user.gridId})
+const aiAnswerOverview=computed(()=>aiEntry(overviewAiScope.value.level,overviewAiScope.value.id)?.answer||'')
+const aiUpdatedAtOverview=computed(()=>aiEntry(overviewAiScope.value.level,overviewAiScope.value.id)?.updatedAt||'')
 const aiAnswerBranch = computed(() => selectedBranchId.value ? (aiEntry('branch', selectedBranchId.value)?.answer || '') : '')
 const aiUpdatedAtBranch = computed(() => selectedBranchId.value ? (aiEntry('branch', selectedBranchId.value)?.updatedAt || '') : '')
 const aiAnswerGrid = computed(() => selectedGridId.value ? (aiEntry('grid', selectedGridId.value)?.answer || '') : '')
@@ -709,6 +755,37 @@ function gridsOf(branchId) { return dashboard.organization.grids.filter(item => 
 const scopeGridIds = computed(() => user.role === 'city' ? dashboard.organization.grids.map(item => item.gridId) : user.role === 'grid' ? [user.gridId] : gridsOf(user.branchId))
 const capacityCutoffLabel=computed(()=>dailyDate(selectedCapacityClock.value)!==selectedCapacityClock.value.statDate ? `日数据截至 ${dailyLabel(selectedCapacityClock.value)} · 月数据截至 ${selectedCapacityClock.value.statDate || '暂无'}` : `数据截止 ${dailyLabel(selectedCapacityClock.value)}`)
 const overview = computed(() => dashboard.products.map(item => ({ ...item, ...metric(item.productId, scopeGridIds.value, { level: user.role, id: user.role === 'grid' ? user.gridId : user.branchId }) })))
+const tvOverviewAiOpen=ref(false)
+watch(stage,value=>{if(value!=='overview')tvOverviewAiOpen.value=false})
+const tvOverviewBranchId=ref(''),tvOverviewGridId=ref('')
+const tvOverviewBranches=computed(()=>productionDrillBranches(dashboard.organization.branches).filter(b=>user.role==='city'||b.branchId===user.branchId))
+const tvOverviewEffectiveBranch=computed(()=>user.role==='city'?(tvOverviewBranches.value.some(b=>b.branchId===tvOverviewBranchId.value)?tvOverviewBranchId.value:''):user.branchId||'')
+const tvOverviewGrids=computed(()=>tvOverviewBranches.value.filter(b=>!tvOverviewEffectiveBranch.value||b.branchId===tvOverviewEffectiveBranch.value).flatMap(b=>productionDrillGrids(dashboard.organization,b.branchId)).filter(g=>user.role!=='grid'||g.gridId===user.gridId))
+const tvOverviewScope=computed(()=>{
+ const branchId=tvOverviewEffectiveBranch.value
+ const gridId=user.role==='grid'?user.gridId:tvOverviewGrids.value.some(g=>g.gridId===tvOverviewGridId.value)?tvOverviewGridId.value:''
+ const grid=tvOverviewGrids.value.find(g=>g.gridId===gridId)
+ if(gridId)return {level:'grid',id:gridId,gridId,branchId:grid?.branchId||branchId,label:grid?.gridName||user.gridName||'本网格',gridIds:[gridId]}
+ if(branchId)return {level:'branch',id:branchId,branchId,gridId:'',label:tvOverviewBranches.value.find(b=>b.branchId===branchId)?.branchName||user.branchName,gridIds:gridsOf(branchId)}
+ return {level:'city',id:'全市',branchId:'',gridId:'',label:dashboard.organization.cityName||'中山市',gridIds:scopeGridIds.value}
+})
+function changeTvOverviewBranch(id){tvOverviewBranchId.value=id;tvOverviewGridId.value=''}
+function changeTvOverviewGrid(id){const grid=tvOverviewGrids.value.find(g=>g.gridId===id);if(user.role==='city'&&grid)tvOverviewBranchId.value=grid.branchId;tvOverviewGridId.value=id}
+function tvCityMetric(productId){
+ // A restricted account must never turn its partial regional rows into a city total.
+ const citySource=user.role==='city'||(dashboard.regionRows?.some(r=>r.level==='city'&&r.productId===productId)&&dashboard.targets.some(t=>t.productId===productId&&t.gridId==='全市::全市')&&!selectedChannelType.value)
+ return citySource?metric(productId,scopeGridIds.value,{level:'city',id:'全市'}):null
+}
+const tvOverviewItems=computed(()=>dashboard.products.filter(p=>['newNumbers','plan119','homeBroadband'].includes(p.productId)).map(p=>({...p,...metric(p.productId,tvOverviewScope.value.gridIds,{level:tvOverviewScope.value.level,id:tvOverviewScope.value.id}),cityComparison:tvCityMetric(p.productId)})))
+function tvRegionRows(productId){
+ const scope=tvOverviewScope.value
+ if(scope.gridId){const grid=tvOverviewGrids.value.find(g=>g.gridId===scope.gridId);return [{id:scope.gridId,name:grid?.gridName||scope.label,...metric(productId,[scope.gridId],{level:'grid',id:scope.gridId})}]}
+ return scope.branchId
+  ? productionDrillGrids(dashboard.organization,scope.branchId).map(g=>({id:g.gridId,name:g.gridName,...metric(productId,[g.gridId],{level:'grid',id:g.gridId})}))
+  : tvOverviewBranches.value.map(b=>({id:b.branchId,name:b.branchName,...metric(productId,gridsOf(b.branchId),{level:'branch',id:b.branchId})}))
+}
+const tvComparisonGroups=computed(()=>dashboard.products.filter(p=>['newNumbers','plan119','homeBroadband'].includes(p.productId)).map(p=>({...p,rows:tvRegionRows(p.productId),baseline:tvCityMetric(p.productId)})))
+
 const cityMetric = computed(() => metric(selectedProductId.value, scopeGridIds.value, { level: 'city' }))
 const branchMetric = computed(() => metric(selectedProductId.value, gridsOf(selectedBranchId.value), { level: 'branch', id: selectedBranchId.value }))
 const branchMetrics = computed(() => productionDrillBranches(dashboard.organization.branches).map(item => ({ ...item, ...metric(selectedProductId.value, gridsOf(item.branchId), { level:'branch', id:item.branchId }) })))
@@ -738,17 +815,22 @@ function displayNumber(value) { return Number(value || 0).toLocaleString('zh-CN'
 function productIcon(id) { return ({ newNumbers: 'contact', plan119: 'gift', terminal: 'smartphone', homeBroadband: 'house', gigabit: 'wifi' })[id] || 'chart-no-axes-combined' }
 function gridName(id) { return dashboard.organization.grids.find(item => item.gridId === id)?.gridName || '' }
 function branchName(id) { return dashboard.organization.branches.find(item => item.branchId === id)?.branchName || '分公司未提供' }
+const installerNavigation=ref({orders:null,salary:null})
+const installerModule=computed(()=>stage.value==='installerOrders'?'orders':'salary')
+function openInstaller(kind){stage.value=kind==='orders'?'installerOrders':'installerSalary';scrollTop()}
+watch(stage,value=>{if(user.role==='installer'&&!['workbench','installerOrders','installerSalary'].includes(value))stage.value='workbench'},{flush:'sync'})
 const rolloutNavigation = ref(null)
 const broadbandNavigation = ref(null)
 const teamNavigation = ref(null)
 function navigationSnapshot() {
- return {stage:stage.value,product:selectedProductId.value,branch:selectedBranchId.value,grid:selectedGridId.value,
+ return {stage:stage.value,installer:installerNavigation.value,product:selectedProductId.value,branch:selectedBranchId.value,grid:selectedGridId.value,
   channel:selectedChannel.value,channelType:selectedChannelType.value,tab:tab.value,alertMode:alertMode.value,
   monitorBranch:monitorBranchId.value,monitorGrid:monitorGridId.value,monitorProduct:monitorProductId.value,
   period:alertPeriod.value,threshold:threshold.value,declineRate:declineRate.value,declineValue:declineValue.value,
-  overviewPeriod:overviewPeriod.value,rollout:rolloutNavigation.value,broadband:broadbandNavigation.value,teamControl:teamNavigation.value}
+  overviewPeriod:overviewPeriod.value,tvOverviewBranch:tvOverviewBranchId.value,tvOverviewGrid:tvOverviewGridId.value,rollout:rolloutNavigation.value,broadband:broadbandNavigation.value,teamControl:teamNavigation.value}
 }
 function navigationKey(state) {
+ if(state.stage==='installerOrders'||state.stage==='installerSalary'){const v=state.installer?.[state.stage==='installerOrders'?'orders':'salary']||{};return JSON.stringify([state.stage,v.view||'list',v.view==='list'?'':v.recordId||'',['group','history'].includes(v.view)?v.group||'':'',v.month||''])}
  if(state.stage==='rollout'){const r=state.rollout||{};return JSON.stringify(['rollout',r.branch||'',r.grid||''])}
  if(state.stage==='warnings'){const t=state.teamControl||{};return JSON.stringify(['warnings',t.team||'',t.managerCode||'',t.branchId||'',t.gridId||''])}
  if(state.stage==='broadband'){
@@ -760,13 +842,15 @@ function navigationKey(state) {
 }
 const browserNavigation=createBrowserNavigation({onExitHint:()=>showToast('再返回一次退出','warning'),restore:async state=>{
  if(page.value!=='dashboard')return
- if(!['workbench','overview','branches','grids','alerts','warnings','monitor','search','broadband','rollout','imports','scripts','campus'].includes(state.stage) || (state.stage==='imports' && !user.isSuperAdmin))state={stage:'workbench'}
+ if(!['workbench','overview','branches','grids','alerts','warnings','monitor','search','broadband','rollout','imports','scripts','campus','installerOrders','installerSalary'].includes(state.stage) || (state.stage==='imports' && !user.isSuperAdmin))state={stage:'workbench'}
+ if(user.role==='installer'&&!['workbench','installerOrders','installerSalary'].includes(state.stage))state={stage:'workbench'}
  if(state.stage==='alerts')state={...state,stage:user.role==='grid'?'overview':'grids',grid:'',channel:''}
+ if(state.stage==='installerOrders'||state.stage==='installerSalary'){const kind=state.stage==='installerOrders'?'orders':'salary';installerNavigation.value[kind]=state.installer?.[kind]||null}
  selectedProductId.value=state.product||'';selectedBranchId.value=state.branch||'';selectedGridId.value=state.grid||''
  selectedChannel.value=state.stage==='alerts'?'':state.channel||'';selectedChannelType.value=state.channelType||'';tab.value=state.tab||'people'
  alertMode.value=state.alertMode||'low';monitorBranchId.value=state.monitorBranch||'';monitorGridId.value=state.monitorGrid||'';monitorProductId.value=state.monitorProduct||''
  alertPeriod.value=state.period||'month';threshold.value=state.threshold??1;declineRate.value=state.declineRate??30;declineValue.value=state.declineValue??5
- rolloutNavigation.value=state.rollout||null;overviewPeriod.value=state.overviewPeriod||'day';broadbandNavigation.value=state.broadband||null;teamNavigation.value=state.teamControl||null;stage.value=state.stage
+ tvOverviewBranchId.value=state.tvOverviewBranch||'';tvOverviewGridId.value=state.tvOverviewGrid||'';if(state.stage==='rollout')rolloutNavigation.value=state.rollout||null;overviewPeriod.value=state.overviewPeriod||'day';if(state.stage==='broadband')broadbandNavigation.value=state.broadband||null;if(state.stage==='warnings')teamNavigation.value=state.teamControl||null;stage.value=state.stage
  await nextTick();window.scrollTo(0,0)
 }})
 provide('wgsc-browser-navigation',{back:()=>browserNavigation.back()})
@@ -783,17 +867,17 @@ watch(()=>JSON.stringify(navigationSnapshot()),()=>{
 onUnmounted(()=>browserNavigation.dispose())
 function scrollTop() { window.scrollTo(0, 0) }
 function goWorkbench() { stage.value = 'workbench'; scrollTop() }
-function goOverview() { overviewPeriod.value='day';stage.value = 'overview'; selectedProductId.value = ''; selectedBranchId.value = ''; selectedGridId.value = ''; scrollTop() }
+function goOverview() { tvOverviewBranchId.value='';tvOverviewGridId.value='';overviewPeriod.value='day';stage.value = 'overview'; selectedProductId.value = ''; selectedBranchId.value = ''; selectedGridId.value = ''; scrollTop() }
 function goProduct() { stage.value = user.role === 'city' ? 'branches' : user.role === 'branch' ? 'grids' : 'overview'; selectedBranchId.value = user.role === 'city' ? '' : user.branchId; selectedGridId.value = ''; scrollTop() }
 function goBranch() { stage.value = 'grids'; selectedGridId.value = ''; scrollTop() }
 function openProduct(id) { if(user.role === 'grid')return;selectedProductId.value = id; selectedBranchId.value = user.role === 'city' ? '' : user.branchId; selectedGridId.value = user.role === 'grid' ? user.gridId : ''; selectedChannel.value = ''; threshold.value = 1; tab.value = 'people'; stage.value = user.role === 'city' ? 'branches' : 'grids'; scrollTop() }
 function openBranch(id) { selectedBranchId.value = id; stage.value = 'grids'; scrollTop() }
-function openMonitor() { if(stage.value!=='warnings')teamNavigation.value=null;stage.value = 'warnings'; scrollTop() }
+function openMonitor() { stage.value = 'warnings'; scrollTop() }
 function openAlertMonitor(mode) { alertMode.value = mode; monitorBranchId.value = user.role === 'city' ? '' : user.branchId; monitorGridId.value = user.role === 'grid' ? user.gridId : ''; monitorProductId.value = dashboard.products[0]?.productId || ''; selectedChannel.value = ''; threshold.value = 1; tab.value = 'people'; stage.value = 'monitor'; scrollTop() }
 function openCampus() { stage.value = 'campus'; scrollTop() }
 function openSearch() { stage.value = 'search'; scrollTop() }
-function openRollout() { rolloutNavigation.value=null;stage.value='rollout';scrollTop() }
-function openBroadband() { broadbandNavigation.value=null;stage.value = 'broadband'; scrollTop() }
+function openRollout() { stage.value='rollout';scrollTop() }
+function openBroadband() { stage.value = 'broadband'; scrollTop() }
 function openImports() { if (user.isSuperAdmin !== true) return showToast('仅超级管理员可导入数据', 'warning'); stage.value = 'imports'; scrollTop() }
 function openScriptLibrary() { scriptReturnStage.value = stage.value; scriptProductId.value = activeProduct.value?.productId || dashboard.products[0]?.productId || ''; stage.value = 'scripts'; scrollTop() }
 function returnFromScripts() { stage.value = scriptReturnStage.value; scrollTop() }
@@ -866,7 +950,8 @@ function resetLocalSession(clearStored=true) {
  loginPhone.value='';loginCode.value='';agreedToTerms.value=false;clearInterval(codeTimer);codeCountdown.value=0
  alertSequence++;alertResult.value=null;alertSnapshot.value=null;alertLoading.value=false;alertError.value=''
  aiAnalysis.byScope={};aiAnalysis.error='';aiAnalysis.loading=false
- selectedProductId.value='';selectedBranchId.value='';selectedGridId.value='';selectedChannel.value='';selectedChannelType.value='';broadbandNavigation.value=null;rolloutNavigation.value=null;teamNavigation.value=null
+ tvOverviewBranchId.value='';tvOverviewGridId.value='';selectedProductId.value='';selectedBranchId.value='';selectedGridId.value='';selectedChannel.value='';selectedChannelType.value='';broadbandNavigation.value=null;rolloutNavigation.value=null;teamNavigation.value=null
+ installerNavigation.value={orders:null,salary:null}
  Object.assign(user,{name:'',phone:'',role:'',branchId:'',branchName:'',gridId:'',gridName:'',cityName:'',isSuperAdmin:false})
  Object.assign(dashboard,{organization:{cityName:'',branches:[],grids:[]},statDate:'',missingCapacityIsZero:false,dailyStatDate:undefined,dailyStatHour:'',rows:[],dailyRows:[],targets:[],products:[],sourceDates:undefined,sourceBatches:undefined,regionRows:undefined,periodRows:[],salesScripts:[]})
 }
@@ -918,8 +1003,9 @@ async function completeLogin(identity,attempt=++sessionVersion,usage={login:true
   token.value = identity.token
   const permission = await fetchPermission(identity.mobile, identity.token)
   if(attempt!==sessionVersion)throw cancelledSession()
-  if (!permission || !['city', 'branch', 'grid'].includes(permission.role) || (permission.role !== 'city' && !permission.branchId) || (permission.role === 'grid' && !permission.gridId)) throw Object.assign(new Error('该手机号暂无查看权限'),{code:'SESSION_PERMISSION'})
+  if (!permission || !['city', 'branch', 'grid','installer'].includes(permission.role) || (['branch','grid'].includes(permission.role) && !permission.branchId) || (permission.role==='installer'&&!permission.name?.trim()) || (permission.role === 'grid' && !permission.gridId)) throw Object.assign(new Error('该手机号暂无查看权限'),{code:'SESSION_PERMISSION'})
   Object.assign(user, { isSuperAdmin: false }, permission)
+  if(user.role==='installer'){user.isSuperAdmin=false;leaveTv()}
   usageTracker.start({token:identity.token,user,login:usage.login})
   // Flush independently so a slow business dashboard cannot hide an authenticated login.
   void usageTracker.flush()
@@ -932,6 +1018,12 @@ async function completeLogin(identity,attempt=++sessionVersion,usage={login:true
 }
 async function loadDashboard() {
   const requestToken=token.value,attempt=sessionVersion
+  if(user.role==='installer'){
+    const meta=await fetchInstallerMeta({phone:user.phone},requestToken)
+    if(requestToken!==token.value||attempt!==sessionVersion)throw cancelledSession()
+    dashboard.organization=meta.organization;dashboard.products=[];dashboard.rows=[];dashboard.dailyRows=[];dashboard.targets=[];dashboard.regionRows=undefined;dashboard.periodRows=[];dashboard.statDate='';dashboard.dailyStatDate='';dashboard.dailyStatHour='';dashboard.salesScripts=[]
+    Object.assign(user,meta.permission,{isSuperAdmin:false});return
+  }
   const data = await fetchDashboard({ phone: user.phone }, token.value)
   if(requestToken!==token.value || attempt!==sessionVersion)throw cancelledSession()
   dashboard.organization = data.organization || { cityName: '', branches: [], grids: [] }
@@ -963,8 +1055,8 @@ async function handleSaveSalesScript(script) {
   } catch (error) { showToast(error.message || '话术保存失败', 'error') }
   finally { loading.value = false }
 }
-async function refreshDashboard() { loading.value = true; try { await loadDashboard(); showToast('数据已刷新') } catch (error) { showToast(error.message || '刷新失败', 'error') } finally { loading.value = false } }
-async function refreshAfterImport() { try { await loadDashboard() } catch (error) { showImportErrors('导入后的看板暂未就绪', [error.message || '请完成同日三张产能导入后刷新']) } }
+async function refreshDashboard() { loading.value = true; try { await loadDashboard();moduleCacheVersion.value++;installerRefreshVersion.value++;clearTeamControlCache(); showToast('数据已刷新') } catch (error) { showToast(error.message || '刷新失败', 'error') } finally { loading.value = false } }
+async function refreshAfterImport() { try { await loadDashboard();moduleCacheVersion.value++;clearTeamControlCache() } catch (error) { showImportErrors('导入后的看板暂未就绪', [error.message || '请完成同日三张产能导入后刷新']) } }
 async function sendCode() {
   if (loading.value || codeSending.value || codeCountdown.value > 0) return
   if (!agreedToTerms.value) return showToast('请先同意登录协议', 'warning')

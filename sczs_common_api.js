@@ -149,8 +149,8 @@ function init() {
             return;
         }
         var permission = res.data.results[0];
-        permission.role = { '1': 'city', '2': 'branch', '3': 'grid' }[String(permission.role)];
-        if (['city', 'branch', 'grid'].indexOf(permission.role) < 0 || (permission.role !== 'city' && !permission.branch) || (permission.role === 'grid' && !permission.grid)) {
+        permission.role = { '1': 'city', '2': 'branch', '3': 'grid', '4': 'installer' }[String(permission.role)];
+        if (['city', 'branch', 'grid','installer'].indexOf(permission.role) < 0 || (['branch','grid'].indexOf(permission.role)>=0 && !permission.branch) || (permission.role === 'grid' && !permission.grid) || (permission.role==='installer' && (!String(permission.name||'').trim() || permission.grid&&!permission.branch))) {
             JsResult.result = createRes('1', '权限记录缺少角色或组织范围');
             return;
         }
@@ -160,10 +160,10 @@ function init() {
             role: permission.role,
             branchId: permission.role === 'city' ? '' : permission.branch,
             branchName: permission.branch || '',
-            gridId: permission.role === 'grid' ? permission.branch + '::' + permission.grid : '',
+            gridId: ['grid','installer'].indexOf(permission.role)>=0 && permission.grid ? permission.branch + '::' + permission.grid : '',
             gridName: permission.grid || '',
             cityName: '中山市',
-            isSuperAdmin: Number(permission.super_admin) === 1
+            isSuperAdmin: permission.role!=='installer' && Number(permission.super_admin) === 1
         });
     }
 
@@ -195,7 +195,7 @@ function init() {
 
     // 使用日志：所有已授权账号可记录，只有超级管理员可查询导出。
     var usageTable = 'app_open_api_c001_wgsc_usage_log_1';
-    var usageModules = ['登录','工作台','数据导入','宽带一号工程','宽带攻坚调度','队伍盯控','产能速查','生产总览','校园生产管理','经典话术','低产预警'];
+    var usageModules = ['登录','工作台','数据导入','宽带一号工程','宽带攻坚调度','队伍盯控','产能速查','生产总览','校园生产管理','经典话术','低产预警','上门配餐','装维薪酬'];
     function usageSql(query, args, reading) {
         var res = parseMaybeJson(CustomizeUtil.abilitySql(query, args || {}));
         if (!res || typeof res !== 'object') throw new Error('日志数据库返回异常');
@@ -240,7 +240,7 @@ function init() {
     }
     function wgsc_exportUsageLogs() {
         var user=usageUser();
-        if (Number(user.super_admin)!==1) throw new Error('仅超级管理员可导出使用日志');
+        if (String(user.role)==='4' || Number(user.super_admin)!==1) throw new Error('仅超级管理员可导出使用日志');
         var start=usageDate(Params.startDate),end=usageDate(Params.endDate);
         if (end.time<start.time || end.time-start.time>365*86400000) throw new Error('开始日期须不晚于结束日期，单次最多查询366天');
         var phone=String(Params.filterPhone || '').trim();

@@ -1,26 +1,28 @@
 <template>
   <section class="production-board" :class="{ 'capacity-only': !showTargets }" aria-label="产能总看板">
-    <header><div><h2>产能总看板</h2><p><time>{{ period === 'day' ? dailyLabel({statDate,dailyStatDate,dailyStatHour}) : statDate }}</time><span v-if="demo" class="board-demo">演示数据</span></p></div><div class="board-period" role="group" aria-label="看板统计周期"><button v-for="option in periods" :key="option.id" type="button" :aria-pressed="period === option.id" :class="{ active: period === option.id }" @click="$emit('update:period', option.id)">{{ option.label }}</button></div></header>
+    <header v-if="!television"><div><h2>产能总看板</h2><p><time>{{ period === 'day' ? dailyLabel({statDate,dailyStatDate,dailyStatHour}) : statDate }}</time><span v-if="demo" class="board-demo">演示数据</span></p></div><div class="board-period" role="group" aria-label="看板统计周期"><button v-for="option in periods" :key="option.id" type="button" :aria-pressed="period === option.id" :class="{ active: period === option.id }" @click="$emit('update:period', option.id)">{{ option.label }}</button></div></header>
     <component :is="clickable ? 'button' : 'div'" v-for="item in items" :key="item.productId" :type="clickable ? 'button' : undefined" class="board-row" :aria-label="`${item.productName}，${period === 'day' ? '当日产能' : '本月累计'}${format(value(item).production)}${item.unit}${clickable ? '，查看详情' : ''}`" @click="clickable && $emit('open', item.productId)">
-      <span class="board-product"><span class="board-product-icon" :style="iconStyle(item.productId)" aria-hidden="true"></span><strong>{{ item.productName }}</strong></span>
+      <span class="board-product"><span class="board-product-icon" :style="iconStyle(item.productId)" aria-hidden="true"></span><strong>{{ television ? item.productName.replace(/^129\+\s*/,'') : item.productName }}</strong></span>
       <span class="board-value">{{ format(value(item).production) }}<small>{{ item.unit }}</small></span>
 
-      <span v-if="showTargets" class="board-targets"><span v-for="kind in targetKinds" :key="kind.id" class="board-target-chip" :class="`board-target-${kind.id}`"><span>{{ kind.label }}</span><b :class="{ 'board-rate-status': !rate(value(item), kind.id).endsWith('%') }">{{ rate(value(item), kind.id) }}</b></span></span>
+      <span v-if="television && showTargets" class="tv-board-main-rate" :class="completionTone(value(item),cityValue(item),'base')"><small>目标达成率</small><strong>{{ rate(value(item),'base') }}</strong></span><span v-if="television && showTargets" class="tv-board-track" aria-hidden="true"><i :style="{width: Math.min(100,value(item).progressPercent ?? 0)+'%'}"></i></span><span v-if="showTargets" class="board-targets"><span v-for="kind in targetKinds" :key="kind.id" class="board-target-chip" :class="`board-target-${kind.id}`"><span>{{ kind.label }}</span><b :class="[{ 'board-rate-status': !rate(value(item), kind.id).endsWith('%') },television?completionTone(value(item),cityValue(item),kind.id):'']">{{ rate(value(item), kind.id) }}</b></span></span>
     </component>
   </section>
 </template>
 <script setup>
 import { dailyLabel } from '../utils/dailyReporting.js'
 import { targetProgress } from '../utils/targetValues.js'
+import {completionTone} from '../utils/completionComparison.js'
 import contactIcon from '../assets/product-icons/contact.svg'
 import giftIcon from '../assets/product-icons/gift.svg'
 import smartphoneIcon from '../assets/product-icons/smartphone.svg'
 import wifiIcon from '../assets/product-icons/wifi.svg'
 import buildingIcon from '../assets/product-icons/building-2.svg'
-const props = defineProps({ items: { type: Array, default: () => [] }, clickable: { type: Boolean, default: true }, scope: String, statDate: String, dailyStatDate: String, dailyStatHour: String, demo: Boolean, showTargets: { type: Boolean, default: true }, period: { type: String, default: 'day' } })
+const props = defineProps({ items: { type: Array, default: () => [] }, clickable: { type: Boolean, default: true }, scope: String, statDate: String, dailyStatDate: String, dailyStatHour: String, demo: Boolean, television: { type: Boolean, default: false }, showTargets: { type: Boolean, default: true }, period: { type: String, default: 'day' } })
 defineEmits(['open', 'update:period'])
 const periods = [{ id: 'day', label: '日' }, { id: 'month', label: '月' }]
 const value = item => props.period === 'day' ? item.daily : item
+const cityValue = item => props.period === 'day' ? item.cityComparison?.daily : item.cityComparison
 const format = n => n === null || n === undefined ? '—' : Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 const targetKinds = [{ id: 'min', label: '底线' }, { id: 'base', label: '基础' }, { id: 'challenge', label: '挑战' }]
 const iconStyle = id => ({ '--board-icon': `url("${({ newNumbers: contactIcon, plan119: giftIcon, terminal: smartphoneIcon, homeBroadband: wifiIcon })[id] || buildingIcon}")` })

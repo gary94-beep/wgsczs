@@ -3,7 +3,7 @@
 
 
 
- <section class="rollout">
+ <section class="rollout" :class="{'ro-tv-refined':television}">
 
 
 
@@ -33,12 +33,12 @@
 
 
 
-   <section class="ro-card ro-summary"><h3>{{ data.scope.grid ? `${data.scope.grid}今日手宽归档` : '今日手宽归档' }}</h3><div class="ro-metrics"><div><span>已归档</span><strong class="ro-blue">{{ num(data.summary.capacity) }}<small v-if="has(data.summary.capacity)">条</small></strong></div><div><span>日目标</span><strong>{{ num(data.summary.target) }}<small v-if="has(data.summary.target)">条</small></strong></div><div><span>完成率</span><strong class="ro-blue">{{ pct(data.summary.rate) }}</strong></div><div><span>缺口</span><strong class="ro-orange">{{ num(data.summary.gap) }}<small v-if="has(data.summary.gap)">条</small></strong></div></div><div class="ro-track"><i :style="{width:fill(data.summary.rate)}"></i><b v-if="has(data.summary.rate)">{{ pct(data.summary.rate) }}</b></div><p v-if="!data.scope.grid" class="ro-reached"><svg class="ro-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></svg><span>已达日目标</span> <b>{{ data.reached }}/{{ data.total }}</b> 网格</p><p v-if="data.missingData || data.missingTarget" class="ro-incomplete">{{ data.missingData ? `待更新产能 ${data.missingData} 个网格` : '' }} {{ data.missingTarget ? `缺少有效日目标 ${data.missingTarget} 个网格，暂不参与排名` : '' }}</p></section>
+   <section class="ro-card ro-summary"><h3>{{ data.scope.grid ? `${data.scope.grid}今日手宽归档` : '今日手宽归档' }}</h3><div class="ro-metrics"><div><svg v-if="television" class="ro-kpi-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5v18h14V3h-3M8 1h8v5H8zM8 12l3 3 5-5"/></svg><span>已归档</span><strong class="ro-blue">{{ num(data.summary.capacity) }}<small v-if="has(data.summary.capacity)">条</small></strong></div><div><svg v-if="television" class="ro-kpi-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-9m-4 0h4v4"/></svg><span>日目标</span><strong>{{ num(data.summary.target) }}<small v-if="has(data.summary.target)">条</small></strong></div><div><svg v-if="television" class="ro-kpi-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h4v10m3 0V6h4v15m3 0V2h4v19M1 22h22"/></svg><span>完成率</span><strong class="ro-blue">{{ pct(data.summary.rate) }}</strong><div v-if="television" class="ro-inline-track" aria-hidden="true"><i :style="{width:fill(data.summary.rate)}"></i></div></div><div><svg v-if="television" class="ro-kpi-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v7m0 4v.1"/></svg><span>缺口</span><strong class="ro-orange">{{ num(data.summary.gap) }}<small v-if="has(data.summary.gap)">条</small></strong></div></div><div v-if="!television" class="ro-track"><i :style="{width:fill(data.summary.rate)}"></i><b v-if="has(data.summary.rate)">{{ pct(data.summary.rate) }}</b></div><p v-if="!data.scope.grid" class="ro-reached"><svg class="ro-flag" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0"/></svg><span>已达日目标</span> <b>{{ data.reached }}/{{ data.total }}</b> 网格</p><p v-if="data.missingData || data.missingTarget" class="ro-incomplete">{{ data.missingData ? `待更新产能 ${data.missingData} 个网格` : '' }} {{ data.missingTarget ? `缺少有效日目标 ${data.missingTarget} 个网格，暂不参与排名` : '' }}</p></section>
 
 
 
 
-   <section v-if="!data.scope.branch && !data.scope.grid" class="ro-card"><h3>分公司进度</h3><table class="ro-table"><thead><tr><th>分公司</th><th>今日归档</th><th>日目标</th><th>完成率</th><th>缺口</th></tr></thead><tbody><tr v-for="b in data.branches" :key="b.branch"><th><button @click="selectBranch(b.branch)">{{ b.branch.replace('分公司','') }} ›</button></th><td>{{ num(b.capacity) }}</td><td>{{ num(b.target) }}</td><td :class="branchTone(b)">{{ pct(b.rate) }}</td><td :class="belowCity.some(r=>r.branch===b.branch)?'ro-red':'ro-orange'">{{ num(b.gap) }}</td></tr></tbody></table><p class="ro-branch-legend">完成率低于全市的分公司标红。</p></section>
+   <section v-if="!data.scope.branch && !data.scope.grid" class="ro-card ro-branches"><h3>分公司进度</h3><table class="ro-table"><thead><tr><th>分公司</th><th>今日归档</th><th>日目标</th><th>完成率</th><th>缺口</th></tr></thead><tbody><tr v-for="b in data.branches" :key="b.branch"><th><button @click="selectBranch(b.branch)">{{ b.branch.replace('分公司','') }} ›</button></th><td>{{ num(b.capacity) }}</td><td>{{ num(b.target) }}</td><td :class="branchTone(b)">{{ pct(b.rate) }}</td><td :class="belowCity.some(r=>r.branch===b.branch)?'ro-red':'ro-orange'">{{ num(b.gap) }}</td></tr></tbody></table><p class="ro-branch-legend"><template v-if="television">完成率与全市完成率比较：低于标红，高于标绿，持平不标色。</template><template v-else>完成率低于全市的分公司标红。</template></p></section>
 
 
 
@@ -48,6 +48,7 @@
 
 
 
+    <div class="ro-insights" :class="{'ro-insights-wide':data.scope.branch}">
     <section class="ro-card"><h3>ABC类网格整体情况</h3><div class="ro-classes"><div v-for="c in data.classes" :key="c.category" :class="['ro-class-'+c.category,{'ro-class-empty':!has(c.rate)}]"><div><b>{{ c.category }}类网格</b></div><strong>{{ pct(c.rate) }}</strong></div></div></section>
 
 
@@ -58,7 +59,33 @@
 
 
 
-    <section class="ro-card"><div class="ro-list-heading"><h3>{{ data.scope.branch ? '所属网格进度' : '网格进度' }}</h3><div class="ro-tabs" aria-label="网格类别"><button v-for="c in ['', 'A','B','C']" :key="c" :class="{active:category===c}" @click="category=c">{{ c ? `${c}类` : '全部' }}</button></div></div><label class="ro-sort">排序：<select v-model="sortOrder" aria-label="网格完成率排序"><option value="desc">完成率从高到低</option><option value="asc">完成率从低到高</option></select></label><table class="ro-table ro-grid-table"><thead><tr><th>网格</th><th>类别</th><th>今日归档</th><th>日目标</th><th>完成率</th><th>缺口</th></tr></thead><tbody><tr v-for="r in displayedGridRows" :key="r.grid"><th><button @click="selectGrid(r)">{{ r.grid }}</button></th><td><span class="ro-class-badge" :class="'ro-badge-'+r.category">{{ r.category }}</span></td><td :class="{ 'ro-red':r.capacity===0 }">{{ num(r.capacity) }}</td><td>{{ num(r.target) }}</td><td :class="r.focused ? 'ro-red ro-below-rate' : tone(r.rate)">{{ pct(r.rate) }}</td><td :class="r.focused ? 'ro-red' : 'ro-orange'">{{ num(r.gap) }}</td></tr></tbody></table><p v-if="!gridRows.length" class="ro-sub">暂无</p><button v-if="!category && !data.scope.branch && gridRows.length>5" class="ro-expand" @click="showAll=!showAll">{{ showAll ? '收起网格列表' : `查看全部${gridRows.length}个网格 ›` }}</button></section>
+    </div>
+
+    <section v-if="television" class="ro-rankings" aria-label="ABC类网格排名进度">
+     <div class="ro-ranking-heading">
+      <h3>{{ data.scope.branch ? '所属网格分类排名进度' : '网格分类排名进度' }}</h3>
+      <label class="ro-sort">排序：<select v-model="sortOrder" aria-label="网格完成率排序"><option value="desc">完成率从高到低</option><option value="asc">完成率从低到高</option></select></label>
+     </div>
+     <div class="ro-ranking-columns">
+      <article v-for="group in rankingGroups" :key="group.category" class="ro-ranking-card" :class="'ro-ranking-'+group.category" :aria-label="group.category+'类网格排名'">
+       <header class="ro-ranking-card-heading"><h3>{{ group.category }}类网格</h3><span>{{ group.rows.length }}个网格</span></header>
+       <table class="ro-table ro-ranking-table">
+        <colgroup><col class="ro-ranking-position"/><col class="ro-ranking-name"/><col/><col/><col class="ro-ranking-rate"/><col/></colgroup>
+        <thead><tr><th>排名</th><th>网格</th><th>归档</th><th>日目标</th><th>完成率</th><th>缺口</th></tr></thead>
+        <tbody><tr v-for="(r,index) in group.rows" :key="r.grid" :class="{'ro-ranking-focused':r.focused}">
+         <td class="ro-ranking-index">{{ index+1 }}</td>
+         <th><button @click="selectGrid(r)">{{ r.grid }}</button></th>
+         <td :class="{'ro-red':r.capacity===0}">{{ num(r.capacity) }}</td><td>{{ num(r.target) }}</td>
+         <td :class="r.focused ? 'ro-red' : tone(r.rate)"><strong>{{ pct(r.rate) }}</strong><div v-if="has(r.rate)" class="ro-ranking-track" aria-hidden="true"><i :style="{width:fill(r.rate)}"></i></div></td>
+         <td :class="r.focused ? 'ro-red' : 'ro-orange'">{{ num(r.gap) }}</td>
+        </tr></tbody>
+       </table>
+       <p v-if="!group.rows.length" class="ro-ranking-empty">当前范围暂无{{ group.category }}类网格</p>
+      </article>
+     </div>
+    </section>
+
+    <section v-else class="ro-card"><div class="ro-list-heading"><h3>{{ data.scope.branch ? '所属网格进度' : '网格进度' }}</h3><div class="ro-tabs" aria-label="网格类别"><button v-for="c in ['', 'A','B','C']" :key="c" :class="{active:category===c}" @click="category=c">{{ c ? `${c}类` : '全部' }}</button></div></div><label class="ro-sort">排序：<select v-model="sortOrder" aria-label="网格完成率排序"><option value="desc">完成率从高到低</option><option value="asc">完成率从低到高</option></select></label><table class="ro-table ro-grid-table"><thead><tr><th>网格</th><th>类别</th><th>今日归档</th><th>日目标</th><th>完成率</th><th>缺口</th></tr></thead><tbody><tr v-for="r in displayedGridRows" :key="r.grid"><th><button @click="selectGrid(r)">{{ r.grid }}</button></th><td><span class="ro-class-badge" :class="'ro-badge-'+r.category">{{ r.category }}</span></td><td :class="{ 'ro-red':r.capacity===0 }">{{ num(r.capacity) }}</td><td>{{ num(r.target) }}</td><td :class="r.focused ? 'ro-red ro-below-rate' : tone(r.rate)">{{ pct(r.rate) }}</td><td :class="r.focused ? 'ro-red' : 'ro-orange'">{{ num(r.gap) }}</td></tr></tbody></table><p v-if="!gridRows.length" class="ro-sub">暂无</p><button v-if="!category && !data.scope.branch && gridRows.length>5" class="ro-expand" @click="showAll=!showAll">{{ showAll ? '收起网格列表' : `查看全部${gridRows.length}个网格 ›` }}</button></section>
 
 
 
@@ -113,7 +140,9 @@
 
 
 
-import {computed,onMounted,onUnmounted,reactive,ref,watch} from 'vue'
+import {computed,onActivated,onDeactivated,onMounted,onUnmounted,reactive,ref,watch} from 'vue'
+import '../styles/tv-rollout-refined.css'
+import {completionTone} from '../utils/completionComparison.js'
 
 
 
@@ -138,7 +167,7 @@ import {hourlyReport,exportHourlyBroadband} from '../utils/hourlyBroadbandExport
 
 
 
-const props=defineProps({permission:{type:Object,required:true},token:{type:String,default:''},navigationState:{type:Object,default:null}})
+const props=defineProps({permission:{type:Object,required:true},token:{type:String,default:''},navigationState:{type:Object,default:null},television:{type:Boolean,default:false}})
 
 
 
@@ -183,6 +212,8 @@ const displayedGridRows=computed(()=>!category.value&&!data.value?.scope.branch&
 
 
 
+const rankingGroups=computed(()=>['A','B','C'].map(category=>({category,rows:hourlyGridOrder((data.value?.grids||[]).filter(r=>r.category===category),sortOrder.value)})))
+
 const belowCity=computed(()=>hourlyBelowCity(data.value))
 
 
@@ -193,7 +224,8 @@ const focusRows=c=>(data.value?.focus||[]).filter(r=>r.category===c)
 
 
 
-function branchTone(b){return !has(b.rate)?'ro-muted':belowCity.value.some(r=>r.branch===b.branch)?'ro-red ro-below-rate':'ro-blue'}
+function branchTone(b){if(televisionMode())return completionTone({baseTarget:b.target,baseCompletionRate:b.rate},data.value?.citySummary?{baseTarget:data.value.citySummary.target,baseCompletionRate:data.value.citySummary.rate}:{baseTarget:data.value?.summary.target,baseCompletionRate:data.value?.summary.rate});return !has(b.rate)?'ro-muted':belowCity.value.some(r=>r.branch===b.branch)?'ro-red ro-below-rate':'ro-blue'}
+function televisionMode(){return props.television}
 
 
 
@@ -273,7 +305,9 @@ watch(category,()=>{showAll.value=false})
 
 
 
-onMounted(()=>{load();timer=setInterval(()=>{if(document.visibilityState==='visible'&&!loading.value)load(true)},60000)})
+onMounted(()=>load())
+onActivated(()=>{clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible'&&!loading.value)load(true)},60000)})
+onDeactivated(()=>clearInterval(timer))
 
 
 
@@ -289,6 +323,7 @@ onUnmounted(()=>{sequence++;clearInterval(timer)})
 
 
 <style scoped>
+.ro-insights{display:contents}
 
 
 

@@ -1,0 +1,38 @@
+/* Independent KPI cards and consistent comparison-panel heights in TV mode. */
+.app-shell.tv-mode .rollout.ro-tv-refined>.ro-summary{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto 8px;align-content:center;align-items:center;column-gap:20px;row-gap:7px;min-height:130px;padding:18px 24px;border:1px solid #345c7a;border-radius:9px;background:linear-gradient(110deg,#142d46,#10263d);text-align:left}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div+div{border-left:1px solid #345c7a}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics .ro-kpi-icon{grid-column:1;grid-row:1/4;width:38px;height:38px;fill:none;stroke:#b7dcf1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div>span{grid-column:2;grid-row:1;margin:0;color:#c7def3;font-size:18px}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div>strong{grid-column:2;grid-row:2;margin:0;font-size:43px;line-height:1.1;white-space:nowrap}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div>.ro-inline-track{grid-column:2;grid-row:3;width:100%;height:7px;max-width:none;margin:0}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-reached{margin:8px 0 0;padding-right:4px;font-size:14px}
+.app-shell.tv-mode .rollout.ro-tv-refined>.ro-branches,.app-shell.tv-mode .rollout.ro-tv-refined>.ro-insights{align-self:stretch;min-height:360px}
+.app-shell.tv-mode .rollout.ro-tv-refined>.ro-branches{display:flex;flex-direction:column;padding:18px 20px}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-branches>.ro-table{flex:1;height:100%}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-branches .ro-branch-legend{margin:12px 0 0}
+.app-shell.tv-mode .rollout.ro-tv-refined>.ro-insights{display:flex;flex-direction:column}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-insights>.ro-card{padding:16px 18px}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-insights>.ro-focus{flex:1;display:flex;flex-direction:column;justify-content:center}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-insights .ro-classes>div{min-height:66px}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-insights .ro-classes strong{font-size:31px}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-ranking-columns{align-items:stretch}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-ranking-card{height:330px;max-height:330px;min-height:330px;scrollbar-gutter:stable}
+.app-shell.tv-mode .rollout.ro-tv-refined .ro-ranking-card-heading{min-height:52px}
+@media(max-width:1599px){
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div{column-gap:13px;padding:16px 18px}
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div>strong{font-size:37px}
+}
+@media(max-width:1200px){
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .app-shell.tv-mode .rollout.ro-tv-refined>.ro-branches,.app-shell.tv-mode .rollout.ro-tv-refined>.ro-insights{grid-row:auto;grid-column:1/-1;min-height:0}
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-ranking-card{height:auto;min-height:240px;max-height:440px}
+}
+@media(max-width:700px){
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div{grid-template-columns:28px minmax(0,1fr);padding:12px;column-gap:10px;min-height:110px}
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics .ro-kpi-icon{width:28px;height:28px}
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div>strong{font-size:29px}
+ .app-shell.tv-mode .rollout.ro-tv-refined .ro-metrics>div>span{font-size:15px}
+}
+

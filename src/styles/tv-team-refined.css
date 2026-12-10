@@ -1,0 +1,116 @@
+/* TV overview follows the approved two-panel composition. */
+.app-shell.tv-mode .tc-page.tc-tv-refined:not(.tc-tv-detail){height:calc(100dvh / var(--tv-scale,1) - 58px);min-height:880px;grid-template-rows:auto auto auto auto minmax(0,1fr);gap:17px}
+.app-shell.tv-mode .tc-page.tc-tv-refined:not(.tc-tv-detail):has(.tc-rule-inputs){height:auto;grid-template-rows:auto auto auto auto minmax(570px,1fr)}
+.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-region,.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-team-panel{grid-row:5;align-self:stretch;min-height:0;display:flex;flex-direction:column;padding:20px}
+.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-region{grid-column:1/8}
+.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-team-panel{grid-column:8/-1}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix-scroll{flex:1;min-height:0;overflow:auto}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix{height:100%;font-size:25px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix :is(th,td){padding:15px 6px;font-size:25px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix thead th{height:58px;font-size:21px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix button{font-size:25px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix .tc-high{background:#843e5555;color:#ff9baa}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix .tc-lowest{background:#24684c55;color:#75e4b5}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix-note{font-size:17px;margin:14px 0 0}
+.tc-note-high{color:#fa8d95}.tc-note-low{color:#7bdbb3}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-list{flex:1;min-height:0;display:grid;grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(0,1fr));gap:0}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto 20px;grid-template-rows:auto 12px;gap:10px 14px;align-content:center;min-height:0;padding:12px 3px;overflow:hidden}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-row>.tc-avatar{grid-row:1/3;width:42px;height:42px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-row>.tc-avatar i{width:34px;height:34px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-name{grid-column:2;grid-row:1}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-name strong{font-size:25px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-name small{display:none}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio{display:contents}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio-value{grid-column:3;grid-row:1;white-space:nowrap;text-align:right}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio strong{font-size:27px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio em{font-size:24px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio i{grid-column:2/4;grid-row:2;width:calc(100% - 75px)!important;height:12px!important;margin:0;border-radius:8px;background:#344f71!important;mask:none!important;-webkit-mask:none!important}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio i b{height:100%;background:#08d0e5}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-chevron{grid-column:4;grid-row:1/3}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-heading{margin-bottom:15px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-column-head{padding:9px 14px;font-size:20px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-count-note{display:none}
+.app-shell.tv-mode .tc-page.tc-tv-refined:not(:has(>.tc-region))>.tc-team-panel{grid-column:1/-1}
+.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-overview-summary{min-height:122px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-home-spark{display:inline-block!important;width:125px!important;height:12px!important;margin-left:18px;border-radius:8px;background:#344f71!important;mask:none!important;-webkit-mask:none!important;overflow:hidden}
+.tc-home-spark b{display:block;height:100%;border-radius:inherit;background:#08d0e5}
+.tc-summary>div:nth-child(2) .tc-home-spark b{background:#fba322}.tc-summary>div:nth-child(3) .tc-home-spark b{background:#f9c82c}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-summary strong{white-space:nowrap}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-overview-note{flex-basis:230px;font-size:16px;line-height:1.7}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-back{margin-left:12px;flex:none;padding:9px 13px;border:1px solid #507690;border-radius:6px;background:#0b2037;color:#d5f0ff;font-size:17px;white-space:nowrap}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tc-heading-meta{margin-left:auto}
+/* Detail summary uses the same independent KPI cards as broadband details. */
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail{gap:15px;align-content:start}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail>.tc-overview-summary{padding:0;border:0;border-radius:0;background:none;min-height:0}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;overflow:visible}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary>div{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;column-gap:22px;row-gap:4px;align-content:center;padding:14px 24px;min-height:102px;border:1px solid #345c7a;border-radius:8px;background:#112a43;text-align:left}
+.tc-summary-icon{grid-column:1;grid-row:1/3;align-self:center;width:40px;height:40px;fill:none;stroke:#b7dcf1;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary>div>span{grid-column:2;grid-row:1;font-size:19px;color:#d3e5f7}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary>div>strong{grid-column:2;grid-row:2;margin:0;color:#08d0e5;font-size:45px;line-height:1.1}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary>div:nth-child(2)>strong{color:#ffb752!important}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary>div:nth-child(3)>strong{color:#ffce70}
+.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary strong small{font-size:21px}
+/* Wide table details, with all metrics and relationships still available. */
+.tt-detail{grid-column:1/-1;display:flex;flex-direction:column;gap:15px;min-width:0;color:#e6f0ff;font-variant-numeric:tabular-nums}
+.tt-detail :is(button,select,input){font:inherit}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-detail :is(.tt-roles,.tt-results){padding:14px 19px;border:1px solid #345c7a;border-radius:9px;background:#11283f}
+.tt-roles>header,.tt-results>header{display:flex;align-items:center;gap:16px;margin-bottom:12px;min-height:32px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-detail h3{margin:0;border-left:4px solid #0dcbe0;padding-left:10px;font-size:25px;line-height:1.25;color:#f1f6ff;white-space:nowrap}
+.tt-roles header>span{padding-left:18px;border-left:1px solid #42627f;color:#9db6d0;font-size:15px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-roles header select{min-height:34px;height:34px;max-width:230px;padding:3px 12px;border:1px solid #247c96;border-radius:5px;background:#102b41;color:#3bdeea;font-size:16px}
+.tt-roles header>button{margin-left:auto;padding:0;border:0;background:none;color:#4bdbe9;font-size:16px}
+.tt-role-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-role-grid>button{display:grid;grid-template-columns:25px minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;min-width:0;padding:10px 15px;border:1px solid #42627f;border-radius:8px;background:#142d44;color:#eff6ff;text-align:left}
+.tt-role-grid>button.active{outline:2px solid #05cedf;outline-offset:-2px}
+.tt-role-grid svg{width:24px;height:24px;fill:none;stroke:#12d7e7;stroke-width:1.7;stroke-linecap:round}
+.tt-role-grid>button>strong{font-size:22px;white-space:nowrap}
+.tt-role-grid>button>span{padding-left:13px;border-left:1px solid #50718a;white-space:nowrap}
+.tt-role-grid small{display:block;color:#9eb9d0;font-size:14px;margin-bottom:3px;font-weight:400}
+.tt-role-grid b{font-size:25px}.tt-role-grid em{font-size:20px;font-weight:500;font-style:normal}
+.tt-role-grid .tt-count{color:#ffb63e}
+.tt-role-grid p{grid-column:1/-1;margin:5px 0 0;color:#c9def2;font-size:15px}
+.tt-results>header>span{font-size:16px;color:#c3d5e9;white-space:nowrap}
+.tt-search{margin-left:auto;display:flex;align-items:center;gap:10px;width:355px;height:38px;padding:6px 12px;border:1px solid #567793;border-radius:6px;background:#10273e}
+.tt-search svg{width:19px;height:19px;fill:none;stroke:#a8d3e7;stroke-width:1.8;flex:none}
+.app-shell.tv-mode .dashboard-page .tc-page.tc-tv-refined .tt-search input[type=search]{width:100%;min-width:0;min-height:0;height:auto;border:0;border-radius:0;padding:0;background:transparent;color:#e9f5ff;box-shadow:none;font-size:17px;line-height:1.3;outline:0}
+.tt-search:focus-within{outline:2px solid #47d7e6;outline-offset:2px}
+.tt-table-scroll{overflow:auto;max-width:100%;border:1px solid #446884;border-radius:6px}
+.tt-detail table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:18px;color:#e1eefb}
+.tt-col-name{width:20%}.tt-col-role{width:12%}.tt-col-area,.tt-col-grid{width:10%}.tt-col-current{width:15%}.tt-col-state{width:13%}.tt-col-action{width:20%}
+.tt-change .tt-col-name{width:14%}.tt-change .tt-col-role{width:10%}.tt-change .tt-col-area,.tt-change .tt-col-grid{width:8%}.tt-change .tt-col-current,.tt-col-previous{width:10%}.tt-col-change{width:12%}.tt-change .tt-col-state{width:10%}.tt-change .tt-col-action{width:18%}
+.tt-detail table :is(th,td){padding:7px 14px;border-bottom:1px solid #385b78;text-align:left;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-detail table thead th{height:45px;background:#1b3856;color:#d1e7fa;font-size:17px;font-weight:600}
+.tt-detail tbody th{height:50px;font-weight:600}
+.tt-detail tbody th>span{display:block;overflow:hidden;text-overflow:ellipsis}
+.tt-detail table small{display:block;color:#a4bed6;font-size:12px;font-weight:400;margin-top:2px}
+.tt-detail tbody tr:last-child :is(th,td){border-bottom:0}
+.tt-detail tbody tr:hover{background:#17314a}
+.tt-detail table .tt-cyan{color:#00d8e7;font-weight:700;font-size:25px}
+.tt-detail .tt-decline{color:#ff9aa7}
+.tt-badge{display:inline-block;padding:3px 9px;border:1px solid currentColor;border-radius:5px;font-size:14px;line-height:1.2;margin-right:8px}
+.tt-zero{color:#f3acb5;background:#543a4b}.tt-low{color:#ffc366;background:#51432f}.tt-unknown{font-size:14px;color:#9cb6cd}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-open{padding:0;border:0;background:none;color:#50dce9;font-size:17px;font-weight:600}
+.tt-detail .tt-expanded td{padding:15px 18px;background:#1b334a;color:#bad7ec;white-space:normal;font-size:15px;line-height:1.8}
+.tt-expanded span{display:inline-block;margin-right:24px}
+.tt-detail table .tt-empty{height:120px;padding:30px;text-align:center;color:#9bb7d0;font-size:18px}
+.tt-results>footer{display:flex;align-items:center;justify-content:space-between;min-height:35px;margin-top:15px;color:#c6d8eb;font-size:16px}
+.tt-pages{display:flex;align-items:center;gap:10px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-pages button{min-width:34px;height:34px;padding:3px 10px;border:1px solid #3f6484;border-radius:5px;background:#10253b;color:#d7eafa;font-size:17px}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-pages button.active{background:#08d0e5;border-color:#08d0e5;color:#062838}
+.tt-relations,.tt-jobs{display:flex;gap:12px}
+.app-shell.tv-mode .tc-page.tc-tv-refined :is(.tt-relations,.tt-jobs) button{padding:8px 18px;border:1px solid #466d8b;border-radius:6px;background:#132d44;color:#d3e8f9;font-size:17px}
+.app-shell.tv-mode .tc-page.tc-tv-refined :is(.tt-relations,.tt-jobs) button.active{background:#07cddd;color:#092a37;border-color:#07cddd}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-detail>.tc-manager-summary{padding:18px 22px;margin:0;border:1px solid #41617f;border-radius:9px;background:#11283f;color:#d4e9fb}
+.app-shell.tv-mode .tc-page.tc-tv-refined .tt-detail .tc-pair{background:#173650;color:#cce6fa}.app-shell.tv-mode .tc-page.tc-tv-refined .tt-detail :is(.tc-averages,.tc-change-text){background:transparent}
+@media(max-width:1599px){
+ .app-shell.tv-mode .tc-page.tc-tv-refined:not(.tc-tv-detail){min-height:850px}
+ .app-shell.tv-mode .tc-page.tc-tv-refined :is(.tc-matrix :is(th,td),.tc-matrix button){font-size:21px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix thead th{font-size:17px}
+ .app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-name strong{font-size:21px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio-value strong{font-size:24px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-ratio-value em{font-size:21px}
+ .app-shell.tv-mode .tc-page.tc-tv-refined .tc-home-spark{width:75px!important;margin-left:10px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-overview-note{flex-basis:170px;font-size:13px}
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary>div{column-gap:15px;padding:17px}.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary>div>strong{font-size:39px}
+ .app-shell.tv-mode .tc-page.tc-tv-refined .tt-role-grid>button{padding:13px 11px;grid-template-columns:21px minmax(0,1fr) auto auto;gap:5px 6px}.tt-role-grid>button>strong{font-size:18px}.tt-role-grid>button>span{padding-left:8px}.tt-role-grid b{font-size:21px}.tt-role-grid em{font-size:16px}.tt-role-grid small{font-size:12px}.tt-role-grid p{font-size:13px}
+ .tt-detail table{font-size:15px}.tt-detail table :is(th,td){padding-left:9px;padding-right:9px}.tt-detail table thead th{font-size:14px}.app-shell.tv-mode .tc-page.tc-tv-refined .tt-open{font-size:14px}.tt-badge{font-size:12px;padding:3px 6px;margin-right:4px}.tt-detail table .tt-cyan{font-size:23px}
+ .app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-back{font-size:14px;padding:8px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-heading-meta{font-size:14px}
+}
+@media(max-width:1200px){.tt-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app-shell.tv-mode .tc-page.tc-tv-refined:not(.tc-tv-detail){height:auto;min-height:0;grid-template-rows:auto}.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-region,.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-team-panel{grid-column:1/-1;grid-row:auto;min-height:520px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix-scroll{max-height:560px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-list{min-height:440px}.tt-detail table{min-width:900px}.tt-detail .tt-change{min-width:1120px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-home-spark{display:none!important}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-back{margin-left:0}.tt-results>header{flex-wrap:wrap}}
+@media(max-width:700px){.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary{grid-template-columns:1fr}.tt-role-grid{grid-template-columns:1fr}.tt-search{width:100%;margin-left:0}.tt-results>footer{flex-wrap:wrap;gap:12px}.tt-roles>header{flex-wrap:wrap}.tt-jobs,.tt-relations{flex-wrap:wrap}.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-region,.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-team-panel{padding:14px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix-note{font-size:13px}}

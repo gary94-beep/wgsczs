@@ -1,0 +1,21 @@
+import {installerBranchLabel,installerTownLabel} from './installerRegions.js'
+export const installerMoney=value=>value==null||!Number.isFinite(Number(value))?'—':`${Number(value)<0?'-¥':'¥'}${Math.abs(Number(value)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})}`
+export const installerYes=value=>['是','1','Y','y','yes','YES','true'].includes(String(value??'').trim())
+export function normalizeInstallerSalaryMonth(value){const s=String(value??'').trim(),full=s.match(/^(\d{4})[-/](\d{1,2})$/)||s.match(/^(\d{4})年(\d{1,2})月$/)||s.match(/^(\d{4})(\d{2})$/);if(full)return +full[2]>=1&&+full[2]<=12?`${full[1]}-${String(+full[2]).padStart(2,'0')}`:'';const only=s.match(/^(\d{1,2})月$/)||s.match(/^(\d{1,2})$/);return only&&+only[1]>=1&&+only[1]<=12?`2026-${String(+only[1]).padStart(2,'0')}`:''}
+export const installerName=record=>record?.installer_name?.trim()||(record?.installer_staff_id?'姓名未维护':'暂未分配')
+export function installerPhone(record){const account=String(record?.broadband_account||record?.broadband_account_2||'').trim().replace(/[\s-]/g,'').replace(/^\+?86(?=1\d{10}$)/,'');return /^1\d{10}$/.test(account)?account:''}
+export function installerOrderCopyText(record){const account=record.broadband_account||record.broadband_account_2||'未提供',offers=installerOffers(record).filter(o=>o.matched);return [`上门配餐｜${record.orderType==='complaint'?'投诉单':'开通及提速单'}｜${account}`,...(record.orderType==='complaint'?[`工单号：${record.order_no||'未提供'}`,`全球通用户等级：${record.global_level==='0'?'非全球通用户':record.global_level||'未提供'}`]:[]),`号码/宽带账号：${account}`,`${record.orderType==='complaint'?'T3环节负责人':'装维'}：${installerName(record)}`,`区域：${installerBranchLabel(record.branch)} · ${installerTownLabel(record.town)}`,`地址：${record.standard_address||'未提供'}`,`首约：${record.first_appointment_date||'未提供'}`,`${record.orderType==='complaint'?'工单创建时间':'派单'}：${record.dispatch_time||'未提供'}`,...(record.broadband_account_2&&record.broadband_account_2!==account?[`关联账号：${record.broadband_account_2}`]:[]),...offers.map(o=>`${o.name}：${o.label} ${o.value}`),...(offers.length?[]:['暂无推荐配餐'])].join('\n')}
+export const installerOffers=record=>[
+ {name:'FTTR组网',subtitle:'存宽非千兆＋FTTR',icon:'home',flag:record.fttr_target_flag,label:'主套餐价格',value:record.main_package_price==null?'待补充':installerMoney(record.main_package_price)},
+ {name:'千兆提速',subtitle:'千兆提速目标客户',icon:'speed',flag:record.gigabit_target_flag,label:'千兆提速方案',value:record.gigabit_upgrade_plan||'待补充'},
+ {name:'电视会员',subtitle:'电视会员目标客户',icon:'tv',flag:record.tv_member_target_flag,label:'电视会员优惠方案',value:record.tv_member_offer_plan||'待补充'}
+].map(row=>({...row,matched:installerYes(row.flag),unknown:row.flag==null||String(row.flag).trim()===''}))
+export function previousSalaryMonth(month,offset){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month||''))return '';const [year,m]=month.split('-').map(Number),d=new Date(Date.UTC(year,m-1+offset,1));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`}
+export const salaryMonthText=month=>month?`${month.slice(0,4)}年${Number(month.slice(5,7))}月`:'未选择月份'
+export function installerSalaryGroups(month){const label=offset=>`${salaryMonthText(previousSalaryMonth(month,offset))}补发/补扣`;return [
+ {id:'campaign',name:'攻坚与产能激励',icon:'chart',copy:'破零包、新人攻坚包、转化率攻坚包、放号攻坚包、产能激励包',fields:[['zero_break_package','破零包结算额'],['new_staff_package','新人攻坚包结算额'],['conversion_package','转化率攻坚包结算额'],['number_package','放号攻坚包包结算额'],['capacity_incentive','产能激励包结算额']]},
+ {id:'business',name:'业务与专项激励',icon:'money',color:'blue',copy:'业务提成、双节激励、市场主管激励',fields:[['commission','业务提成'],['festival_incentive','中秋国庆双节激励'],['marketing_supervisor_incentive','市场主管激励包']]},
+ {id:'position',name:'岗位津贴',icon:'user',copy:'片长岗位津贴',fields:[['area_lead_allowance','片长岗位津贴']]},
+ {id:'adjustments',name:'补发补扣',icon:'file',color:'orange',copy:'宽带扣罚、其他补扣、历史及近三个月补发补扣',fields:[['broadband_adjustment','宽带扣罚或其他补扣'],['other_adjustment','其他补发、补扣'],['history_adjustment',`${salaryMonthText(previousSalaryMonth(month,-3))}之前的补发/补扣`],['month_minus_3_adjustment',label(-3)],['month_minus_2_adjustment',label(-2)],['month_minus_1_adjustment',label(-1)]]}
+]}
+export function installerGroupTotal(record,group){const values=group.fields.map(([key])=>record?.[key]);return values.some(v=>v==null||!Number.isFinite(Number(v)))?null:Math.round(values.reduce((sum,v)=>sum+Number(v),0)*100)/100}

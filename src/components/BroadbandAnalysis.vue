@@ -2,18 +2,28 @@
 
 
   <section class="bb-page" :class="{'bb-inner-page':view !== 'overview','bb-overview':view === 'overview'}" aria-label="宽带一号工程专项" :aria-busy="busy">
+    <TvBroadbandDetail v-if="television && view !== 'overview'" ref="tvDetailView"
+      :data="data" :category="activeCategory" :permission="permission" :scope="scopeLabel"
+      :branch="filters.branch" :grid="filters.grid" :branches="branchOptions" :grids="gridOptions"
+      :rows="detailRows" :pagination="tvPagination" :status="status" :tier="tier" :query="query"
+      :busy="busy" :error="error" :exporting="exporting" :export-error="exportError"
+      @workbench="emit('back-to-workbench')" @overview="returnTvOverview" @refresh="load(false)"
+      @branch="value => { filters.branch = value; changeBranch() }" @grid="value => { filters.grid = value; changeFilters() }"
+      @focus="focusTvObjects" @export="exportFocus" @region="openRegion" @tier="selectTier"
+      @status="setTvStatus" @query="query = $event" @page="loadTvPage" />
+    <template v-else>
+
 
 
     <header v-if="view !== 'overview'" class="bb-hero"><button type="button" class="bb-back" aria-label="返回上一级" @click="back">‹</button><div><h2>{{ activeCategory?.name }}</h2></div><span v-if="data?.demo" class="bb-demo">演示数据</span></header>
 
 
-    <header v-if="view === 'overview'" class="bb-board-header"><h2>队伍看板</h2><div class="bb-board-meta"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/></svg>{{ scopeLabel }}</strong><span>月数据截至 {{ data?.dateLabel || data?.statDate || '—' }}</span><em v-if="data?.demo">示意数据</em></div><button type="button" class="bb-board-refresh" :disabled="busy" @click="load(false)" aria-label="刷新宽带一号工程专项">↻<small>刷新</small></button></header>
+    <header v-if="view === 'overview'" class="bb-board-header"><h2>{{ television ? '宽带一号工程' : '队伍看板' }}</h2><p v-if="television" class="tv-module-description">六类队伍进度 · 时序达标 · 重点对象</p><div class="bb-board-meta"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2"/></svg>{{ scopeLabel }}</strong><span>月数据截至 {{ data?.dateLabel || data?.statDate || '—' }}</span><em v-if="data?.demo">示意数据</em></div><button type="button" class="bb-board-refresh" :disabled="busy" @click="load(false)" aria-label="刷新宽带一号工程专项">↻<small>刷新</small></button></header>
 
 
     <div v-else class="bb-scope"><strong>{{ scopeLabel }}</strong><span>截至 {{ data?.dateLabel || data?.statDate || '—' }}</span></div>
 
 
-    <p v-if="view === 'overview'" class="bb-warning" role="note"><strong>数据提醒：</strong>月初受 PAAS 系统数据延迟影响，月产能数据可能延迟更新，待源数据同步完成后将恢复正常，请以页面显示的截止时间为准。</p>
 
     <div class="bb-filters">
 
@@ -81,10 +91,12 @@
           <strong class="bb-main-rate" :aria-label="`月目标完成率${percent(c.stats.completionRate)}`">{{ percent(c.stats.completionRate) }}</strong>
 
 
+          <span v-if="television" class="bb-tv-total"><b>{{ format(c.stats.production) }}</b> / {{ format(c.stats.monthlyTarget) }} 条</span>
+
           <div class="bb-progress" :title="`本月时序${percent((c.clock||clock)?.timeProgress)}`"><i :style="{width: fill(c.stats.completionRate)}"></i><b :style="{left: fill((c.clock||clock)?.timeProgress)}" title="当前时序"></b></div>
 
 
-          <footer class="bb-row-stats"><span>规模 <b>{{ c.stats.totalCount }}</b>{{ c.unit }}</span><span>时序达标 <b>{{ c.stats.reachedCount }}/{{ c.stats.evaluatedCount }}</b></span><span class="bb-stat-zero">零产 <b>{{ c.stats.zeroCount }}</b></span><span class="bb-stat-low">低产 <b>{{ c.stats.lowCount ?? '—' }}</b></span></footer>
+          <footer v-fit-inline="!television" class="bb-row-stats" :class="{'bb-inline-stats':!television}"><template v-if="television"><span class="bb-tv-stat"><small>规模</small><strong>{{ c.stats.totalCount }}<em>{{ c.unit }}</em></strong></span><span class="bb-tv-stat"><small>时序达标</small><strong>{{ c.stats.reachedCount }}/{{ c.stats.evaluatedCount }}</strong></span><span class="bb-tv-stat bb-stat-zero"><small>零产</small><strong>{{ c.stats.zeroCount }}</strong></span><span class="bb-tv-stat bb-stat-low"><small>低产</small><strong>{{ c.stats.lowCount ?? '—' }}</strong></span></template><template v-else><span>规模 <b>{{ c.stats.totalCount }}</b>{{ c.unit }}</span><span>时序达标 <b>{{ c.stats.reachedCount }}/{{ c.stats.evaluatedCount }}</b></span><span class="bb-stat-zero">零产 <b>{{ c.stats.zeroCount }}</b></span><span class="bb-stat-low">低产 <b>{{ c.stats.lowCount ?? '—' }}</b></span></template></footer>
 
 
           <small v-if="data?.mixedDates" class="bb-incomplete">截至 {{ c.statDate }} · 时序 {{ percent(c.clock?.timeProgress) }}</small><small v-if="c.stats.missingDataCount || c.stats.missingTargetCount" class="bb-incomplete">异常产能 {{ c.stats.missingDataCount }} · 缺目标 {{ c.stats.missingTargetCount }}</small>
@@ -319,6 +331,7 @@
     </template>
 
 
+    </template>
   </section>
 
 
@@ -332,6 +345,8 @@
 
 
 import {computed,inject,nextTick,onMounted,onUnmounted,reactive,ref,watch} from 'vue'
+import TvBroadbandDetail from './TvBroadbandDetail.vue'
+import { fitInline as vFitInline } from '../utils/fitInline.js'
 
 
 import {fetchBroadbandOverview,fetchBroadbandRegions,fetchBroadbandDetails} from '../api/production.js'
@@ -362,7 +377,7 @@ import detailLocationIcon from '../assets/ui-icons/map-pin.svg'
 const emit=defineEmits(['back-to-workbench','navigation-change'])
 
 
-const props=defineProps({permission:{type:Object,required:true},organization:{type:Object,required:true},statDate:String,scope:String,token:String,navigationState:{type:Object,default:null}})
+const props=defineProps({television:{type:Boolean,default:false},permission:{type:Object,required:true},organization:{type:Object,required:true},statDate:String,scope:String,token:String,navigationState:{type:Object,default:null}})
 
 
 const engine=createBroadbandEngine(),view=ref('overview'),categoryId=ref(''),data=ref(null),error=ref(''),busy=ref(false),detailRows=ref([]),status=ref('focus'),tier=ref(''),query=ref(''),page=ref(1)
@@ -372,6 +387,8 @@ const filters=reactive({branch:props.permission.role==='city'?'':props.permissio
 
 
 const exporting=ref(false),exportError=ref('')
+const tvDetailView=ref(null),tvPagination=ref(null)
+let tvRegionCache=null,tvRegionCacheKey=''
 async function exportFocus(){
  if(exporting.value || !categoryId.value)return
  exporting.value=true;exportError.value=''
@@ -485,19 +502,36 @@ const tone=s=>rateTone(s,clock.value?.timeProgress)
 const detailIconStyle=name=>({'--bb-detail-icon':`url("${({person:detailPersonIcon,store:detailStoreIcon,location:detailLocationIcon})[name]}")`})
 
 
-async function load(append=false,keepContent=false) {
+async function load(append=false,keepContent=false,targetPage=1) {
 
 
  const id=++sequence;busy.value=true;error.value=''
 
 
- if(!append) {if(!keepContent){data.value=null;detailRows.value=[]}page.value=1}
+ if(!append) {if(!keepContent){data.value=null;detailRows.value=[];tvPagination.value=null;tvRegionCache=null;tvRegionCacheKey=''}page.value=targetPage}
 
 
  const params={phone:props.permission.phone,branch:filters.branch,grid:filters.grid,categoryId:categoryId.value,status:status.value,tier:tier.value,query:query.value,page:page.value,pageSize:20,level:!filters.branch&&props.permission.role==='city'?'branch':'grid'}
 
 
- try {const response=await (view.value==='overview'?fetchBroadbandOverview:view.value==='regions'?fetchBroadbandRegions:fetchBroadbandDetails)(params,props.token);if(id!==sequence)return;data.value=response;if(view.value==='details')detailRows.value=append?[...detailRows.value,...response.rows]:response.rows}
+ try {
+  if(props.television && view.value!=='overview') {
+   const tvParams={...params,pageSize:4}
+   const regionKey=JSON.stringify([params.phone,params.branch,params.grid,params.categoryId,params.level])
+   const needsRegions=!params.grid && props.permission.role!=='grid'
+   const regionsPromise=needsRegions?(tvRegionCacheKey===regionKey && tvRegionCache?Promise.resolve(tvRegionCache):fetchBroadbandRegions(tvParams,props.token)):Promise.resolve(null)
+   const [regions,details]=await Promise.all([regionsPromise,fetchBroadbandDetails(tvParams,props.token)])
+   if(id!==sequence)return
+   if(regions){tvRegionCache=regions;tvRegionCacheKey=regionKey}
+   data.value={...(regions||details),pagination:details.pagination}
+   detailRows.value=details.rows||[];tvPagination.value=details.pagination
+   return
+  }
+  const response=await (view.value==='overview'?fetchBroadbandOverview:view.value==='regions'?fetchBroadbandRegions:fetchBroadbandDetails)(params,props.token)
+  if(id!==sequence)return
+  data.value=response
+  if(view.value==='details')detailRows.value=append?[...detailRows.value,...response.rows]:response.rows
+ }
 
 
  catch(e){if(id===sequence){error.value=e.message||'宽带一号工程专项查询失败';if(append)page.value=Math.max(1,page.value-1)}}
@@ -515,7 +549,7 @@ function save(){history.push({view:view.value,categoryId:categoryId.value,branch
 function back(){if(browserNavigation?.back())return;clearTimeout(searchTimer);const previous=history.pop();if(previous){view.value=previous.view;categoryId.value=previous.categoryId;filters.branch=previous.branch;filters.grid=previous.grid;status.value=previous.status;tier.value=previous.tier||'';query.value=previous.query}else{view.value='overview';categoryId.value=''};load(false);window.scrollTo(0,0)}
 
 
-function openCategory(id){save();categoryId.value=id;view.value='regions';load(false);window.scrollTo(0,0)}
+function openCategory(id){save();categoryId.value=id;view.value='regions';if(props.television){status.value='all';tier.value='';query.value=''};load(false);window.scrollTo(0,0)}
 
 
 function openRegion(region){save();filters.branch=region.branch;filters.grid=region.grid;if(data.value.level==='grid'){view.value='details';status.value='focus';tier.value='';query.value=''};load(false);window.scrollTo(0,0)}
@@ -560,16 +594,22 @@ async function showFocus(value){
 }
 
 
-function selectTier(value){if(view.value!=='details')save();view.value='details';status.value='all';tier.value=value;query.value='';load(false)}
+function selectTier(value){if(view.value!=='details')save();view.value='details';status.value='all';tier.value=value;query.value='';load(false,props.television)}
 
 
 function nextPage(){if(busy.value||!data.value?.pagination?.hasMore)return;page.value++;load(true)}
 
 
-watch(query,()=>{if(applyingNavigation || view.value!=='details')return;clearTimeout(searchTimer);sequence++;busy.value=true;searchTimer=setTimeout(()=>load(false,true),250)})
+watch(query,()=>{if(applyingNavigation || (view.value!=='details' && !(props.television && view.value!=='overview')))return;clearTimeout(searchTimer);sequence++;busy.value=true;searchTimer=setTimeout(()=>load(false,true),250)})
 
 
 watch(()=>props.statDate,()=>load(false))
+watch(()=>props.television,()=>{if(view.value!=='overview'){clearTimeout(searchTimer);load(false)}})
+function returnTvOverview(){save();clearTimeout(searchTimer);view.value='overview';categoryId.value='';tier.value='';query.value='';load(false);window.scrollTo(0,0)}
+function setTvStatus(value){view.value='details';setStatus(value)}
+function loadTvPage(value){if(busy.value || value<1)return;clearTimeout(searchTimer);load(false,true,value)}
+async function focusTvObjects(){setTvStatus('focus');await nextTick();tvDetailView.value?.scrollToObjects()}
+
 
 
 onMounted(()=>load(false))
@@ -1427,6 +1467,10 @@ onUnmounted(()=>{sequence++;clearTimeout(searchTimer)})
 @media(max-width:360px){.bb-board-header{gap:7px}.bb-board-meta{font-size:9px}.bb-board-meta strong{font-size:13px}.bb-board-refresh{flex-basis:27px;width:27px;margin-right:6px;font-size:24px}}
 
 .bb-focus-export-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px}.bb-focus-export-head h3{margin:0;font-size:18px;color:#14335d}.bb-export-focus{padding:10px 14px;border:1px solid #0877fb;border-radius:8px;background:#fff;color:#0877fb;font:inherit;font-weight:700}.bb-export-focus:disabled{opacity:.55}.bb-region-export{display:block;width:100%;margin-top:12px}.bb-detail-results{scroll-margin-top:20px}
+/* Keep all four badges on one line; use their actual content widths. */
+.bb-overview .bb-category>.bb-row-stats.bb-inline-stats{display:flex;flex-wrap:nowrap;min-width:0;max-width:100%;column-gap:clamp(2px,.8vw,6px);font-size:var(--inline-fit-size,clamp(10px,2.8vw,19px));white-space:nowrap}
+.bb-overview .bb-inline-stats>span{flex:1 0 auto;min-width:max-content;flex-wrap:nowrap;white-space:nowrap;gap:1px;padding:2px clamp(1px,.4vw,3px)}
+.bb-overview .bb-inline-stats b{flex:none;white-space:nowrap}
 </style>
 
 
