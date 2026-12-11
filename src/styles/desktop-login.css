@@ -1,0 +1,75 @@
+/* Desktop sign-in shares the dashboard palette; mobile keeps its existing layout. */
+.app-shell:has(>.login-desktop){max-width:none;width:100%;margin:0;color-scheme:dark}
+.app-shell .login-page.login-desktop{
+ --login-line:#416681;--login-muted:#a2bfd9;--login-cyan:#08c5dc;
+ display:grid;grid-template-columns:minmax(0,1.12fr) minmax(400px,.9fr);grid-template-rows:88px 1fr;
+ align-items:center;justify-content:normal;column-gap:clamp(48px,5vw,110px);row-gap:0;
+ width:100%;min-height:calc(100dvh / var(--tv-scale,1));padding:0 5.5% 36px;
+ background:radial-gradient(ellipse at 25% 58%,#10324b55,transparent 66%),#08182b;
+ color:#eef5ff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+}
+.desktop-login-header{grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;align-self:stretch;border-bottom:1px solid var(--login-line);gap:24px}
+.desktop-login-header .tv-brand-lockup{display:flex;align-items:center;gap:14px}
+.desktop-login-header .tv-brand-lockup>svg{width:48px;height:44px;flex:none}
+.desktop-login-header .tv-brand-lockup>span{display:flex;align-items:baseline;gap:12px;color:#f1f7ff;font-size:29px;font-weight:700;line-height:1.3;white-space:nowrap}
+.desktop-login-header .tv-brand-lockup small{display:inline;margin:0;color:#5bdded;font-size:29px;font-weight:700}
+.desktop-login-exit{flex:none;min-height:42px;padding:8px 16px;border:1px solid #48718f;border-radius:8px;background:transparent;color:#d5eaf8;font-size:16px;white-space:nowrap}
+.desktop-login-exit:hover{border-color:#60d8e8;background:#123c5355}
+.app-shell .login-page.login-desktop .brand-panel{grid-column:1;grid-row:2;display:block;min-width:0;width:100%;max-width:none;padding:35px 0;margin:0;background:transparent;text-align:left;text-shadow:none;align-self:center}
+.desktop-login-intro{position:relative;isolation:isolate}
+.app-shell .login-page.login-desktop .brand-panel h1{display:block;position:relative;margin:0;padding:0 0 0 30px;font-size:clamp(34px,2.6vw,50px);font-weight:800;line-height:1.5;letter-spacing:1px;color:#f1f7ff;white-space:nowrap}
+.app-shell .login-page.login-desktop .brand-panel h1::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:7px;height:auto;background:var(--login-cyan);border-radius:3px}
+.app-shell .login-page.login-desktop .brand-panel h1::after{display:none}
+.desktop-login-art{position:absolute;right:0;top:14%;width:31%;height:100%;z-index:-1;opacity:.62;pointer-events:none}
+.desktop-login-art i{position:absolute;inset:0;background:linear-gradient(135deg,#08b7d440,#0075af16);clip-path:polygon(50% 0,100% 29%,100% 37%,50% 68%,0 37%,0 29%)}
+.desktop-login-art i+i{transform:translateY(40%);opacity:.6}
+.desktop-product-tags{display:flex;gap:18px;margin:34px 0 42px;padding-left:0}
+.desktop-product-tags>span{padding:9px 22px;border:1px solid #527c98;border-radius:8px;color:#dceaf8;background:#102b4140;font-size:21px;white-space:nowrap}
+.desktop-login-modules{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;row-gap:26px;list-style:none;margin:0;padding:34px 0 0;border-top:1px solid #355670}
+.desktop-login-modules li{display:flex;align-items:center;gap:18px;color:#dcebf8;font-size:22px;line-height:1.4;white-space:nowrap}
+.desktop-login-modules svg{flex:none;width:30px;height:30px;color:#78e2ed}
+.app-shell .login-page.login-desktop .login-card{grid-column:2;grid-row:2;display:flex;flex-direction:column;align-items:stretch;justify-self:end;width:100%;max-width:640px;margin:28px 0;padding:36px 38px 28px;border:1px solid #527b9b;border-radius:14px;background:linear-gradient(125deg,#143149b3,#10273fd9);box-shadow:none;color:#eef5ff;text-align:left}
+.app-shell .login-page.login-desktop .login-card h2{order:0;margin:0;color:#f1f7ff;font-size:40px;line-height:1.35;text-align:left;font-weight:800}
+.app-shell .login-page.login-desktop .login-card h2::after{display:none}
+.desktop-login-subtitle{order:1;margin:9px 0 26px;color:#9bc8e2;font-size:19px;line-height:1.5}
+.desktop-login-fields{order:2;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.desktop-login-fields>label{position:static;display:block;margin:0;color:#deebf8;font-size:17px;line-height:1.5;font-weight:500}
+.desktop-login-fields>label:not(:first-child){margin-top:15px}
+.desktop-login-input{display:flex;align-items:center;gap:14px;min-height:54px;min-width:0;padding:4px 6px 4px 16px;border:1px solid #527b97;border-radius:8px;background:#0b2238}
+.desktop-login-input:focus-within{border-color:#53dce9;box-shadow:0 0 0 2px #23c9e31c}
+.desktop-login-input>svg{width:23px;height:23px;flex:none;fill:none;stroke:#a9d9ea;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.app-shell .login-page.login-desktop .desktop-login-input>input{flex:1;min-width:0;width:100%;height:42px;padding:0 2px 0 14px;margin:0;border:0;border-left:1px solid #3c5c76;border-radius:0;background:transparent;color:#edf5ff;font-size:18px;outline:none;box-shadow:none}
+.app-shell .login-page.login-desktop .desktop-login-input>input::placeholder{color:#91abc3;opacity:1}
+.desktop-login-code>button{flex:none;min-height:39px;padding:6px 12px;border:1px solid #51c7dc;border-radius:6px;background:transparent;color:#6be5ed;font-size:16px;font-weight:600;white-space:nowrap}
+.desktop-login-code>button:disabled{opacity:.55;cursor:default}
+.app-shell .login-page.login-desktop .login-card .login-auth-feedback{order:3;margin:14px 0 0;color:#ffd08a;background:#60472340;border-color:#80642c}
+.app-shell .login-page.login-desktop .login-card .login-agreement{order:4;display:flex;align-items:flex-start;gap:10px;margin:22px 0 20px;min-height:0;color:#bccfe1;font-size:13px;line-height:1.8}
+.app-shell .login-page.login-desktop .login-card .login-agreement input{flex:none;width:18px;height:18px;margin:3px 0 0;appearance:auto;accent-color:#08c5dc}
+.app-shell .login-page.login-desktop .login-card .agreement-link{color:#54d9e8;font-weight:500}
+.app-shell .login-page.login-desktop .login-card .primary-login{order:5;width:100%;min-height:54px;margin:0;padding:11px 16px;border:1px solid #08c5dc;border-radius:8px;background:#08c5dc;color:#042e3e;font-size:24px;line-height:1.3;font-weight:700}
+.app-shell .login-page.login-desktop .login-card .primary-login:hover:not(:disabled){background:#24d4e6}
+.app-shell .login-page.login-desktop .login-card button:focus-visible,.desktop-login-exit:focus-visible{outline:2px solid #9bedf6;outline-offset:3px}
+.desktop-login-support{order:6;margin:24px 0 0;padding-top:18px;border-top:1px solid #3d5e78;color:#a6bfd5;font-size:14px;line-height:1.6;text-align:center}
+.app-shell .login-page.login-desktop .login-card .demo-accounts{order:7;margin-top:16px}
+@media(min-width:1024px) and (max-width:1500px){
+ .app-shell .login-page.login-desktop{grid-template-rows:72px 1fr;column-gap:44px;padding:0 4% 24px}
+ .app-shell .login-page.login-desktop .login-card{padding:28px;max-width:540px;margin:22px 0}
+ .app-shell .login-page.login-desktop .login-card h2{font-size:34px}
+ .desktop-login-subtitle{font-size:16px;margin-bottom:20px}
+ .desktop-login-modules{row-gap:22px;padding-top:26px}.desktop-login-modules li{gap:12px;font-size:18px}
+ .desktop-product-tags{gap:14px;margin:28px 0 32px}.desktop-product-tags>span{font-size:18px;padding:8px 18px}
+ .desktop-login-header .tv-brand-lockup>span,.desktop-login-header .tv-brand-lockup small{font-size:25px}
+ .desktop-login-code>button{padding:6px 10px;font-size:14px}
+}
+@media(max-width:1023px){
+ .app-shell .login-page.login-desktop{grid-template-columns:minmax(0,1fr);grid-template-rows:72px auto auto;padding:0 24px 24px}
+ .app-shell .login-page.login-desktop .brand-panel{grid-column:1;grid-row:2;padding:30px 0 0}
+ .app-shell .login-page.login-desktop .login-card{grid-column:1;grid-row:3;justify-self:center;max-width:580px;padding:28px}
+ .desktop-login-modules{display:none}.desktop-product-tags{margin:20px 0 0}
+ .desktop-login-header .tv-brand-lockup>span,.desktop-login-header .tv-brand-lockup small{font-size:20px}
+ .desktop-login-header .tv-brand-lockup{gap:8px}.desktop-login-header .tv-brand-lockup>svg{width:34px;height:34px}
+ .desktop-login-exit{padding:7px 10px;font-size:13px;min-height:36px}
+ .app-shell .login-page.login-desktop .brand-panel h1{font-size:30px;white-space:normal;padding-left:20px}
+ .app-shell .login-page.login-desktop .login-card h2{font-size:32px}
+ .desktop-login-subtitle{font-size:16px}.desktop-login-support{font-size:12px}
+}

@@ -9,7 +9,7 @@
     <div v-if="state.team === 'people'" class="tt-jobs" role="group" aria-label="行随销岗位筛选"><button v-for="role in ['','行销经理','商企经理','装维随销']" :key="role" type="button" :class="{active:state.role===role}" :disabled="busy" @click="$emit('role',role)">{{ role || '全部岗位' }}</button></div>
     <section class="tt-results" aria-label="盯控对象明细">
       <header><h3>{{ channelView?'渠道明细':'人员明细' }}</h3><span>共 {{ format(data.pagination?.total) }} {{ channelView?'个对象':'人' }}</span><label class="tt-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input :value="state.query" type="search" maxlength="100" aria-label="搜索盯控对象" :placeholder="channelView?'搜索渠道名称 / 编码':'搜索姓名 / 工号'" @input="$emit('query',$event.target.value)" /></label></header>
-      <div class="tt-table-scroll"><table :class="{'tt-change':state.filter==='change'}"><colgroup><col class="tt-col-name"/><col class="tt-col-role"/><col class="tt-col-area"/><col class="tt-col-grid"/><col class="tt-col-current"/><template v-if="state.filter==='change'"><col class="tt-col-previous"/><col class="tt-col-change"/></template><col class="tt-col-state"/><col class="tt-col-action"/></colgroup><thead><tr><th>{{ channelView?'名称 / 编码':'姓名 / 工号' }}</th><th>岗位</th><th>分公司</th><th>网格</th><th>本月产能（{{ unit }}）</th><template v-if="state.filter==='change'"><th>上月同期（{{ unit }}）</th><th>日均变化</th></template><th>状态</th><th>操作</th></tr></thead><tbody>
+      <div ref="tableScroll" class="tt-table-scroll"><table :class="{'tt-change':state.filter==='change'}"><colgroup><col class="tt-col-name"/><col class="tt-col-role"/><col class="tt-col-area"/><col class="tt-col-grid"/><col class="tt-col-current"/><template v-if="state.filter==='change'"><col class="tt-col-previous"/><col class="tt-col-change"/></template><col class="tt-col-state"/><col class="tt-col-action"/></colgroup><thead><tr><th>{{ channelView?'名称 / 编码':'姓名 / 工号' }}</th><th>岗位</th><th>分公司</th><th>网格</th><th>本月产能（{{ unit }}）</th><template v-if="state.filter==='change'"><th>上月同期（{{ unit }}）</th><th>日均变化</th></template><th>状态</th><th>操作</th></tr></thead><tbody>
         <tr v-if="busy"><td :colspan="columns" class="tt-empty" role="status">正在查询对象…</td></tr>
         <template v-for="item in busy?[]:data.items" :key="item.key">
           <tr><th><span :title="item.name">{{ item.name || '名称未维护' }}</span><small v-if="showCode(item)">{{ item.code }}</small></th><td>{{ roleText(item.role) }}</td><td>{{ shortName(item.branchId) || '—' }}</td><td>{{ gridName(item.gridId) }}</td><td class="tt-cyan">{{ format(item.metric.month) }}</td><template v-if="state.filter==='change'"><td>{{ format(item.metric.previous) }}</td><td><span :class="item.metric.changeValue<0?'tt-decline':''">{{ signed(item.metric.changeValue) }}</span><small>{{ item.metric.changeRate==null?'变化率不适用':signed(item.metric.changeRate)+'%' }}</small></td></template><td><span v-if="item.metric.low" class="tt-badge" :class="item.metric.month===0?'tt-zero':'tt-low'">{{ item.metric.month===0?'零产':'低产' }}</span><span v-if="item.metric.change" class="tt-badge tt-zero">异动</span><span v-if="!item.metric.low&&!item.metric.change" class="tt-unknown">{{ item.metric.month==null?'暂无数据':'未触发预警' }}</span></td><td><button v-if="item.isOwn && !state.managerCode" type="button" class="tt-open" @click="$emit('manager',item.code)">查看本人及所管明细 ›</button><button v-else type="button" class="tt-open" :aria-expanded="expanded===item.key" @click="expanded=expanded===item.key?'':item.key">{{ expanded===item.key?'收起详情 ⌃':'查看详情 ›' }}</button></td></tr>
@@ -23,8 +23,11 @@
 </template>
 <script setup>
 import {computed,ref,watch} from 'vue'
+import {useTablePageSize} from '../composables/useTablePageSize.js'
 const props=defineProps({data:{type:Object,required:true},state:{type:Object,required:true},manager:Object,activeTeam:Object,productName:String,unit:String,busy:Boolean,organization:Object})
-defineEmits(['role','relation','query','manager','page'])
+const emit=defineEmits(['role','relation','query','manager','page','page-size'])
+const tableScroll=ref(null)
+useTablePageSize(tableScroll,{rowHeight:50,defaultSize:6,onChange:size=>emit('page-size',size)})
 const expanded=ref('')
 watch(()=>props.data.items,()=>{expanded.value=''})
 const modeLabel=computed(()=>props.state.filter==='change'?'异动':'低产')

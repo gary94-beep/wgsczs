@@ -1,5 +1,5 @@
 <template>
-  <div class="bb-tv-detail" :aria-busy="busy">
+  <div class="bb-tv-detail" :class="{'tb-grid-detail':isGridLevel}" :aria-busy="busy">
     <header class="tb-heading">
       <nav aria-label="宽带详情当前位置"><button type="button" @click="$emit('workbench')">工作台</button><span>›</span><button type="button" @click="$emit('overview')">宽带一号工程</button><span>›</span><span>{{ category?.name }}</span></nav>
       <div class="tb-title-row"><h2>{{ category?.name }} · 队伍详情</h2><span class="tb-scope">{{ grid || branch || (permission.role === 'city' ? '全市' : scope) }}</span><div class="tb-heading-actions"><em v-if="data?.demo">示例数据</em><span>数据截至 {{ data?.dateLabel || data?.statDate || '—' }}</span><button type="button" @click="$emit('overview')">← 返回总览</button><button type="button" :disabled="busy" @click="$emit('refresh')">↻ 刷新</button></div></div>
@@ -17,6 +17,8 @@
     <p v-if="busy && !data" class="tb-initial-loading" role="status">正在加载队伍详情…</p>
 
     <template v-if="data">
+      <div class="tb-insights">
+      <section class="tb-summary" :class="{'tb-panel':isGridLevel}" aria-label="产能概述"><header v-if="isGridLevel"><h3>产能概述</h3></header>
       <section class="tb-kpis" aria-label="专项核心指标">
         <article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 3h22l3 9c0 5-6 6-8 2-2 4-10 4-12 0-2 4-8 3-8-2zM5 17v12h22V17M12 29V19h8v10"/></svg><div><h3>{{ unit === '人' ? '人数' : unit === '商' ? '商家数' : '渠道数' }}</h3><strong>{{ format(stats.totalCount) }}<small>{{ unit }}</small></strong></div></article>
         <article><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="5" width="21" height="25" rx="3"/><path d="M12 5V2h9v6h-9zM11 18l4 4 8-9"/></svg><div><h3>累计完成</h3><strong>{{ format(stats.production) }}<small>条</small></strong></div></article>
@@ -26,8 +28,9 @@
 
       <div class="tb-timing" aria-label="本月时序与目标"><span>本月时序 <b>{{ percent(data.clock?.timeProgress) }}</b></span><span>月目标 <b>{{ format(stats.monthlyTarget) }}</b> 条</span><span>时序应达 <b>{{ whole(stats.expected) }}</b> 条</span><span>时序达标 <b>{{ format(stats.reachedCount) }}/{{ format(stats.evaluatedCount) }}</b> {{ unit }}（{{ percent(stats.reachedRate) }}）</span></div>
 
+      </section>
       <div class="tb-middle">
-        <section class="tb-panel tb-regions" aria-label="区域进度对比">
+        <section v-if="!isGridLevel" class="tb-panel tb-regions" aria-label="区域进度对比">
           <header><h3>{{ regionLabel }}进度对比</h3><span>按月目标缺口排序</span></header>
           <div class="tb-region-scroll"><table><colgroup><col style="width:18%"/><col v-for="column in 6" :key="column"/><col style="width:26px"/></colgroup><thead><tr><th>{{ regionLabel }}</th><th>{{ unit === '人' ? '人数' : unit === '商' ? '商家数' : '渠道数' }}</th><th>累计完成</th><th>月目标</th><th>完成率</th><th>缺口</th><th>时序达标</th><th><span class="tv-sr-only">下钻</span></th></tr></thead><tbody>
             <tr v-for="region in regionRows" :key="region.id"><th><button v-if="canOpenRegion(region)" type="button" @click="$emit('region', region)">{{ shortBranch(region.name) }}</button><span v-else>{{ shortBranch(region.name) }}</span></th><td>{{ format(region.stats.totalCount) }}</td><td class="tb-cyan">{{ format(region.stats.production) }}</td><td>{{ format(region.stats.monthlyTarget) }}</td><td class="tb-amber">{{ percent(region.stats.completionRate) }}</td><td class="tb-amber">{{ format(region.stats.gap) }}</td><td>{{ format(region.stats.reachedCount) }}/{{ format(region.stats.evaluatedCount) }}</td><td><button v-if="canOpenRegion(region)" type="button" class="tb-chevron" :aria-label="`查看${region.name}详情`" @click="$emit('region', region)">›</button></td></tr>
@@ -43,10 +46,11 @@
         </section>
       </div>
 
+      </div>
       <section class="tb-panel tb-objects" ref="objectsSection" aria-label="宽带对象明细">
         <header><h3>对象明细</h3><div class="tb-object-controls"><div class="tb-status-tabs" role="group" aria-label="宽带一号工程专项明细筛选"><button v-for="item in statuses" :key="item.id" type="button" :class="{active:status === item.id}" :aria-pressed="status === item.id" :disabled="busy" @click="$emit('status', item.id)">{{ item.name }}</button></div><label class="tb-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg><input :value="query" type="search" maxlength="100" :placeholder="unit === '人' ? '搜索姓名或工号' : '搜索商家名称或渠道编码'" aria-label="宽带一号工程专项搜索" @input="$emit('query', $event.target.value)"/></label></div></header>
         <div v-if="tier || status === 'missingData' || status === 'missingTarget'" class="tb-current-filter">当前筛选：{{ tier ? `${tier}层` : status === 'missingData' ? '异常产能' : '缺目标 / 零目标' }}<button type="button" @click="$emit('status', 'all')">清除筛选 ×</button></div>
-        <div class="tb-object-scroll"><table><colgroup><col style="width:22%"/><col style="width:12%"/><col style="width:10%"/><col v-for="column in 5" :key="column"/></colgroup><thead><tr><th>{{ unit === '人' ? '人员名称' : unit === '商' ? '商家名称' : '渠道名称' }}</th><th>所属分公司</th><th>网格</th><th>本月完成</th><th>月目标</th><th>完成率</th><th>目标缺口</th><th>状态</th></tr></thead><tbody>
+        <div ref="objectsScroll" class="tb-object-scroll"><table><colgroup><col style="width:22%"/><col style="width:12%"/><col style="width:10%"/><col v-for="column in 5" :key="column"/></colgroup><thead><tr><th>{{ unit === '人' ? '人员名称' : unit === '商' ? '商家名称' : '渠道名称' }}</th><th>所属分公司</th><th>网格</th><th>本月完成</th><th>月目标</th><th>完成率</th><th>目标缺口</th><th>状态</th></tr></thead><tbody>
           <tr v-if="busy"><td colspan="8" class="tb-empty" role="status">正在查询对象…</td></tr>
           <template v-else-if="!error" v-for="row in rows" :key="rowKey(row)">
             <tr><th><button class="tb-object-name" type="button" :aria-expanded="expanded === rowKey(row)" @click="expanded = expanded === rowKey(row) ? '' : rowKey(row)">{{ row.name }}<small>{{ row.identity }}</small></button></th><td>{{ shortBranch(row.branch) || '—' }}</td><td>{{ row.grid || '—' }}</td><td class="tb-cyan">{{ format(row.production) }}</td><td>{{ format(row.monthlyTarget) }}</td><td class="tb-amber">{{ percent(row.completionRate) }}</td><td class="tb-amber">{{ format(row.gap) }}</td><td><span class="tb-status" :class="row.missingProduction || row.missingTarget ? 'tb-unknown' : row.zero ? 'tb-zero' : row.low ? 'tb-low' : row.reached ? 'tb-reached' : 'tb-behind'">{{ row.missingProduction ? '暂无数据' : row.missingTarget ? '缺目标' : row.zero ? '零产' : row.low ? '低产' : row.reached ? '达时序' : '未达时序' }}</span></td></tr>
@@ -65,8 +69,12 @@
 import {computed,ref,watch} from 'vue'
 import '../styles/tv-broadband-detail.css'
 import {finiteValue,percent} from '../utils/broadbandDisplay.js'
+import {useTablePageSize} from '../composables/useTablePageSize.js'
 const props=defineProps({data:Object,category:Object,permission:{type:Object,required:true},scope:String,branch:String,grid:String,branches:Array,grids:Array,rows:{type:Array,default:()=>[]},pagination:Object,status:String,tier:String,query:String,busy:Boolean,error:String,exporting:Boolean,exportError:String})
-defineEmits(['workbench','overview','refresh','branch','grid','focus','export','region','tier','status','query','page'])
+const emit=defineEmits(['workbench','overview','refresh','branch','grid','focus','export','region','tier','status','query','page','page-size'])
+// data.level describes the comparison rows; a selected grid or grid-role account
+// identifies the actual grid scope. Branch-level grid comparisons keep their layout.
+const isGridLevel=computed(()=>Boolean(String(props.grid||'').trim())||props.permission.role==='grid')
 const stats=computed(()=>props.data?.stats||{}),unit=computed(()=>props.category?.unit||'人')
 const bins=computed(()=>props.data?.distribution||[])
 const regionLabel=computed(()=>props.data?.level==='branch'?'分公司':'网格')
@@ -77,7 +85,8 @@ const format=value=>finiteValue(value)===null?'—':finiteValue(value).toLocaleS
 const whole=value=>finiteValue(value)===null?'—':Math.round(finiteValue(value)).toLocaleString('zh-CN')
 const shortBranch=value=>String(value||'').replace(/分公司$/,'')
 const rowKey=row=>JSON.stringify([row.branch,row.grid,row.identity])
-const expanded=ref(''),objectsSection=ref(null)
+const expanded=ref(''),objectsSection=ref(null),objectsScroll=ref(null)
+useTablePageSize(objectsScroll,{rowHeight:46,defaultSize:4,onChange:size=>emit('page-size',size)})
 watch(()=>props.rows,()=>{expanded.value=''})
 const currentPage=computed(()=>props.pagination?.page||1)
 const totalPages=computed(()=>Math.max(1,Math.ceil((props.pagination?.total||0)/(props.pagination?.pageSize||4))))

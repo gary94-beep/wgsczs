@@ -16,7 +16,7 @@
         <div class="tc-team-panel"><header class="tc-section-heading tc-team-heading"><h3>五类队伍</h3><span>点击查看对象明细</span></header>
         <div v-if="television" class="tc-team-column-head"><span>队伍</span><span>{{ modeLabel }} / 规模</span></div><div class="tc-team-list"><button v-for="team in data.teams" :key="team.id" class="tc-team-row" type="button" @click="openTeam(team.id)"><span class="tc-avatar" :class="team.id"><i :style="icon(team.id==='own'?'users':team.id==='people'?'user':team.id==='stars'?'star':'store')"/></span><span class="tc-team-name"><strong>{{ team.name }}</strong><small v-if="team.id==='own'">本人＋所管对象</small></span><span class="tc-team-stat"><small>规模</small><strong>{{ format(team.total) }}<em>{{ team.unit }}</em></strong></span><span class="tc-team-stat"><small>{{ modeLabel }}</small><strong :class="state.filter==='low'?'tc-orange':'tc-red'">{{ format(team[state.filter]) }}</strong></span><span v-if="television" class="tc-tv-ratio"><span class="tc-tv-ratio-value"><strong :class="state.filter==='low'?'tc-orange':'tc-red'">{{ format(team[state.filter]) }}</strong><em> / {{ format(team.total) }}</em></span><i aria-hidden="true"><b :style="{width:teamShare(team)}"></b></i></span><span class="tc-chevron">›</span></button></div><p class="tc-count-note">人员与渠道按各自对象计数；当前仅统计{{ modeLabel }}，切换类型后单独加载。</p></div>
       </template>
-      <TvTeamDetail v-else-if="television" :data="data" :state="state" :manager="manager||undefined" :active-team="activeTeam" :product-name="productName" :unit="unit" :busy="busy" :organization="org" @role="selectRole" @relation="value=>{state.relation=value;state.page=1}" @query="value=>{state.query=value;state.page=1}" @manager="openManager" @page="state.page=$event">
+      <TvTeamDetail v-else-if="television" :data="data" :state="state" :manager="manager||undefined" :active-team="activeTeam" :product-name="productName" :unit="unit" :busy="busy" :organization="org" @role="selectRole" @relation="value=>{state.relation=value;state.page=1}" @query="value=>{state.query=value;state.page=1}" @manager="openManager" @page="state.page=$event" @page-size="resizeTvPage">
         <template #manager-summary><section v-if="manager" class="tc-object-card tc-manager-summary"><div class="tc-person-heading"><span class="tc-avatar own"><i :style="icon('user')"/></span><div><h3>{{ manager.name }}</h3><span class="tc-role own">{{ displayRole(manager.role) }}</span><p>{{ shortName(manager.branchId) }} · {{ gridName(manager.gridId) }}</p></div></div><h4>本人＋所管对象汇总 · {{ productName }}</h4><MetricPair :metric="manager.metric"/></section></template>
       </TvTeamDetail>
       <div v-else class="tc-details">
@@ -49,6 +49,8 @@ import searchIcon from '../assets/ui-icons/search.svg'
 import locationIcon from '../assets/ui-icons/map-pin.svg'
 const props=defineProps({permission:Object,products:Array,token:String,demo:Boolean,navigationState:Object,television:{type:Boolean,default:false}})
 const emit=defineEmits(['navigation-change'])
+const tvDetailPageSize=ref(6)
+function resizeTvPage(size){if(tvDetailPageSize.value===size)return;tvDetailPageSize.value=size;if(props.television&&state.team){if(state.page!==1)state.page=1;else load()}}
 const defaults={branchId:'',gridId:'',productId:'newNumbers',threshold:1,declineRate:10,declineValue:1,team:'',managerCode:'',relation:'本人',role:'',filter:'low',query:'',page:1}
 const initial={...defaults,...props.navigationState};if(!['low','change'].includes(initial.filter))initial.filter='low'
 const state=reactive(initial),draft=reactive({...state}),data=ref(null),busy=ref(false),error=ref(''),rulesOpen=ref(false)
@@ -85,7 +87,7 @@ function back(){if(state.managerCode)state.managerCode='';else Object.assign(sta
 function openRegion(region){if(state.branchId){state.gridId=region.id;draft.gridId=region.id}else{state.branchId=region.id;draft.branchId=region.id;state.gridId='';draft.gridId=''}state.page=1}
 function top(){nextTick(()=>window.scrollTo({top:0}))}
 function setMode(mode){if(state.filter===mode)return;Object.assign(state,{filter:mode,page:1});exportError.value=''}
-const params=()=>({...state,...(props.television&&state.team?{pageSize:6}:{}),metricMode:state.filter,phone:props.permission.phone})
+const params=()=>({...state,...(props.television&&state.team?{pageSize:tvDetailPageSize.value}:{}),metricMode:state.filter,phone:props.permission.phone})
 const cacheIdentity=()=>({token:props.token,permission:props.permission});const exportBusy=ref(false);let exportError=ref('')
 let sequence=0,timer,lastParams=null
 async function exportDetails(){if(exportBusy.value)return;exportBusy.value=true;exportError.value='';try{await downloadTeamWorkbook({queryApi:fetchTeamControl,params:params(),token:props.token,productName:productName.value,scope:scopeLabel.value,demo:props.demo});}catch(e){exportError.value=e.message||'导出失败，请重试'}finally{exportBusy.value=false}}

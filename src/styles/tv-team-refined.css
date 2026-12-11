@@ -114,3 +114,16 @@
 }
 @media(max-width:1200px){.tt-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.app-shell.tv-mode .tc-page.tc-tv-refined:not(.tc-tv-detail){height:auto;min-height:0;grid-template-rows:auto}.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-region,.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-team-panel{grid-column:1/-1;grid-row:auto;min-height:520px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix-scroll{max-height:560px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-team-list{min-height:440px}.tt-detail table{min-width:900px}.tt-detail .tt-change{min-width:1120px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-home-spark{display:none!important}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-tv-back{margin-left:0}.tt-results>header{flex-wrap:wrap}}
 @media(max-width:700px){.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tc-summary{grid-template-columns:1fr}.tt-role-grid{grid-template-columns:1fr}.tt-search{width:100%;margin-left:0}.tt-results>footer{flex-wrap:wrap;gap:12px}.tt-roles>header{flex-wrap:wrap}.tt-jobs,.tt-relations{flex-wrap:wrap}.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-region,.app-shell.tv-mode .tc-page.tc-tv-refined>.tc-team-panel{padding:14px}.app-shell.tv-mode .tc-page.tc-tv-refined .tc-matrix-note{font-size:13px}}
+
+/* Personnel details occupy the remaining display height, with pagination at the bottom. */
+@media(min-width:1101px){
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail{height:calc(100dvh / var(--tv-scale,1) - 58px);min-height:0;grid-template-rows:auto auto auto auto minmax(0,1fr)}
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail>.tt-detail{grid-row:5;min-height:230px;align-self:stretch}
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tt-detail>:not(.tt-results){flex-shrink:0}
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tt-results{display:flex;flex-direction:column;flex:1 1 0;min-height:190px}
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tt-results>header,.app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tt-results>footer{flex-shrink:0}
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail .tt-table-scroll{flex:1 1 0;min-height:0;overflow:auto}
+}
+@media(min-width:1101px) and (max-width:1500px){
+ .app-shell.tv-mode .tc-page.tc-tv-refined.tc-tv-detail{height:calc(100dvh / var(--tv-scale,1) - 44px)}
+}

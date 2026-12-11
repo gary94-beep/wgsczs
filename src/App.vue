@@ -2,14 +2,36 @@
   <div class="app-shell" :class="{'tv-mode':tvSelected,'tv-authenticated':tvActive}" :style="tvShellStyle">
     <TvModeToolbar v-if="tvActive" :stage="stage" :scope="scopeName" :admin="user.isSuperAdmin===true" :fullscreen="fullscreen" :fullscreen-supported="fullscreenSupported" :hint="fullscreenHint" @navigate="navigateTv" @fullscreen="toggleFullscreen" @exit="leaveTv" />
     <main v-if="sessionChecking" class="session-check" role="status"><span class="session-spinner" aria-hidden="true"></span><p>正在验证登录状态…</p></main>
-    <main v-else-if="page === 'login'" class="login-page">
-      <button v-if="tvSelected" type="button" class="tv-login-exit" @click="leaveTv">退出电视模式</button>
+    <main v-else-if="page === 'login'" class="login-page" :class="{'login-desktop':desktopLogin}">
+      <header v-if="desktopLogin" class="desktop-login-header">
+        <TvBrand/>
+        <button v-if="tvSelected" type="button" class="desktop-login-exit" @click="leaveTv">退出电视模式</button>
+      </header>
       <section class="brand-panel">
-        <div v-if="tvSelected" class="tv-login-brand"><TvBrand/><h1>产能数据集中查<br>经营分析有依据</h1><div class="tv-product-tags"><span>放号</span><span>高套</span><span>手宽新增</span></div><div class="tv-login-modules"><span>宽带一号工程</span><span>宽带攻坚调度</span><span>队伍盯控</span><span>产能速查</span><span>生产总览</span></div></div>
+        <div v-if="desktopLogin" class="desktop-login-brand">
+          <div class="desktop-login-intro">
+            <h1>产能数据集中查<br>经营分析有依据</h1>
+            <div class="desktop-login-art" aria-hidden="true"><i></i><i></i></div>
+          </div>
+          <div class="desktop-product-tags"><span>放号</span><span>高套</span><span>手宽新增</span></div>
+          <ul class="desktop-login-modules" aria-label="系统功能">
+            <li><InstallerIcon name="wifi"/>宽带一号工程</li><li><InstallerIcon name="calendar"/>宽带攻坚调度</li>
+            <li><InstallerIcon name="user"/>队伍盯控</li><li><InstallerIcon name="search"/>产能速查</li>
+            <li><InstallerIcon name="chart"/>生产总览</li><li><InstallerIcon name="file"/>上门配餐</li>
+            <li><InstallerIcon name="money"/>装维薪酬</li>
+          </ul>
+        </div>
         <BrandHeading v-else />
       </section>
       <section class="login-card">
-        <h2>欢迎登录</h2><p v-if="tvSelected" class="tv-login-subtitle">请使用OA手机号</p><div v-if="tvSelected" class="tv-login-methods"><span>短信登录</span><button type="button" :disabled="loading || codeSending" @click="oneClickLogin">本机号码一键登录</button></div>
+        <h2>欢迎登录</h2><p v-if="desktopLogin" class="desktop-login-subtitle">请使用 OA 手机号进行短信验证</p>
+        <div v-if="desktopLogin" class="desktop-login-fields">
+          <label for="desktop-login-phone">手机号</label>
+          <div class="desktop-login-input"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><input id="desktop-login-phone" v-model.trim="loginPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="11" placeholder="请输入 OA 手机号"/></div>
+          <label for="desktop-login-code">验证码</label>
+          <div class="desktop-login-input desktop-login-code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6Z"/><path d="m8 12 3 3 5-6"/></svg><input id="desktop-login-code" v-model.trim="loginCode" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入验证码"/><button type="button" :disabled="loading || codeSending || codeCountdown > 0" @click="sendCode">{{ codeSending ? '发送中' : codeCountdown > 0 ? `${codeCountdown}s` : '获取验证码' }}</button></div>
+        </div>
+        <template v-else>
         <label class="login-field"><span>手机号</span><input v-model.trim="loginPhone" type="tel" maxlength="11"
             :placeholder="tvSelected ? '请输入OA手机号' : '请输入手机号'" /></label>
         <label class="login-field"><span>验证码</span>
@@ -17,20 +39,21 @@
               type="button" :disabled="loading || codeSending || codeCountdown > 0" @click="sendCode">{{ codeSending ?
                 '发送中' : codeCountdown > 0 ? `${codeCountdown}s` : '获取' }}</button></div>
         </label>
+        </template>
         <p v-if="authFeedback && !/token未(?:换取|获取)到完整手机号/.test(authFeedback)" class="login-auth-feedback" role="status">{{ authFeedback }}</p>
         <button class="primary-login" type="button" :disabled="loading || codeSending" @click="handleLogin">{{ loading ?
           '登录中' : '登录' }}</button>
-        <button class="quick-login" type="button" :disabled="loading || codeSending"
+        <button v-if="!desktopLogin" class="quick-login" type="button" :disabled="loading || codeSending"
           @click="oneClickLogin">本机号码一键登录</button>
         <label class="login-agreement"><input v-model="agreedToTerms" type="checkbox"
-            aria-label="同意登录服务条款和隐私协议" /><span>登录即同意 <span class="agreement-link">《中国移动号码服务条款》</span><span
+            aria-label="同意登录服务条款和隐私协议" /><span>{{ desktopLogin ? '我已阅读并同意' : '登录即同意' }} <span class="agreement-link">《中国移动号码服务条款》</span><span
               class="agreement-link">《中国移动广东公司电子渠道登录服务协议》</span>和<span
               class="agreement-link">《隐私协议》</span></span></label>
-        <div class="network-guide" aria-label="登录网络说明">
+        <div v-if="!desktopLogin" class="network-guide" aria-label="登录网络说明">
           <div class="network-guide-row"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/></svg><span class="network-type">4G / 5G</span><span class="network-action">建议使用 <strong>一键登录</strong></span></div>
           <div class="network-guide-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a14 14 0 0 1 18 0M6 11.5a9 9 0 0 1 12 0M9 15a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="19" r=".7"/></svg><span class="network-type">Wi-Fi 网络</span><span class="network-action">请选择 <strong>短信登录</strong></span></div>
         </div>
-        <p v-if="tvSelected" class="tv-login-support">无权限或遇到其他问题，请联系管理员</p><div v-if="isMock" class="demo-accounts"><span>演示身份</span><button type="button"
+        <p v-if="desktopLogin" class="desktop-login-support">无权限或遇到其他问题，请联系管理员</p><div v-if="isMock" class="demo-accounts"><span>演示身份</span><button type="button"
             @click="loginPhone = '13800000009'">超管</button><button type="button"
             @click="loginPhone = '13800000000'">市公司</button><button type="button"
             @click="loginPhone = '13800000001'">分公司</button><button type="button"
@@ -469,6 +492,12 @@ function navigateTv(destination){
  actions[destination]?.()
 }
 
+// Desktop uses SMS; mobile retains its existing one-click sign-in option.
+const desktopLoginWidth=ref(window.innerWidth)
+const desktopLogin=computed(()=>tvSelected.value||desktopLoginWidth.value>=1024)
+const updateLoginWidth=()=>{desktopLoginWidth.value=window.innerWidth}
+onMounted(()=>window.addEventListener('resize',updateLoginWidth))
+onUnmounted(()=>window.removeEventListener('resize',updateLoginWidth))
 const loading = ref(false)
 const token = ref('')
 const loginPhone = ref('')

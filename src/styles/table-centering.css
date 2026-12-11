@@ -1,0 +1,9 @@
+/* Shared table alignment across normal, mobile and TV business pages.
+   Important is intentional: dynamically loaded scoped module styles can otherwise
+   restore their older left/right alignment. No table widths or row heights change. */
+.app-shell .dashboard-page table :is(th,td){text-align:center !important;vertical-align:middle !important}
+.app-shell .dashboard-page table :is(th,td) button{text-align:center !important}
+.app-shell .dashboard-page table :is(th,td)>button{margin-inline:auto}
+/* The two-line name/code button is a block; center the complete block as well. */
+.app-shell .dashboard-page table .tb-object-name{width:100%}
+.app-shell .bb-tv-detail tbody th:first-child{padding-inline:12px}

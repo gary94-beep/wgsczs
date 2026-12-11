@@ -10,7 +10,7 @@
       @workbench="emit('back-to-workbench')" @overview="returnTvOverview" @refresh="load(false)"
       @branch="value => { filters.branch = value; changeBranch() }" @grid="value => { filters.grid = value; changeFilters() }"
       @focus="focusTvObjects" @export="exportFocus" @region="openRegion" @tier="selectTier"
-      @status="setTvStatus" @query="query = $event" @page="loadTvPage" />
+      @status="setTvStatus" @query="query = $event" @page="loadTvPage" @page-size="resizeTvPage" />
     <template v-else>
 
 
@@ -375,6 +375,7 @@ import detailLocationIcon from '../assets/ui-icons/map-pin.svg'
 
 
 const emit=defineEmits(['back-to-workbench','navigation-change'])
+const tvDetailPageSize=ref(4)
 
 
 const props=defineProps({television:{type:Boolean,default:false},permission:{type:Object,required:true},organization:{type:Object,required:true},statDate:String,scope:String,token:String,navigationState:{type:Object,default:null}})
@@ -516,7 +517,7 @@ async function load(append=false,keepContent=false,targetPage=1) {
 
  try {
   if(props.television && view.value!=='overview') {
-   const tvParams={...params,pageSize:4}
+   const tvParams={...params,pageSize:tvDetailPageSize.value}
    const regionKey=JSON.stringify([params.phone,params.branch,params.grid,params.categoryId,params.level])
    const needsRegions=!params.grid && props.permission.role!=='grid'
    const regionsPromise=needsRegions?(tvRegionCacheKey===regionKey && tvRegionCache?Promise.resolve(tvRegionCache):fetchBroadbandRegions(tvParams,props.token)):Promise.resolve(null)
@@ -607,6 +608,7 @@ watch(()=>props.statDate,()=>load(false))
 watch(()=>props.television,()=>{if(view.value!=='overview'){clearTimeout(searchTimer);load(false)}})
 function returnTvOverview(){save();clearTimeout(searchTimer);view.value='overview';categoryId.value='';tier.value='';query.value='';load(false);window.scrollTo(0,0)}
 function setTvStatus(value){view.value='details';setStatus(value)}
+function resizeTvPage(size){if(tvDetailPageSize.value===size)return;tvDetailPageSize.value=size;if(props.television&&view.value!=='overview'){clearTimeout(searchTimer);load(false,true,1)}}
 function loadTvPage(value){if(busy.value || value<1)return;clearTimeout(searchTimer);load(false,true,value)}
 async function focusTvObjects(){setTvStatus('focus');await nextTick();tvDetailView.value?.scrollToObjects()}
 
