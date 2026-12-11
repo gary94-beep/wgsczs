@@ -87,7 +87,9 @@ function back(){if(state.managerCode)state.managerCode='';else Object.assign(sta
 function openRegion(region){if(state.branchId){state.gridId=region.id;draft.gridId=region.id}else{state.branchId=region.id;draft.branchId=region.id;state.gridId='';draft.gridId=''}state.page=1}
 function top(){nextTick(()=>window.scrollTo({top:0}))}
 function setMode(mode){if(state.filter===mode)return;Object.assign(state,{filter:mode,page:1});exportError.value=''}
-const params=()=>({...state,...(props.television&&state.team?{pageSize:tvDetailPageSize.value}:{}),metricMode:state.filter,phone:props.permission.phone})
+// Manager drill-down shows every related object and calculates both warning labels.
+// Keep state.filter intact so returning to the team list restores the chosen warning mode.
+const params=()=>({...state,...(props.television&&state.team?{pageSize:tvDetailPageSize.value}:{}),filter:state.managerCode?'all':state.filter,metricMode:state.managerCode?'both':state.filter,phone:props.permission.phone})
 const cacheIdentity=()=>({token:props.token,permission:props.permission});const exportBusy=ref(false);let exportError=ref('')
 let sequence=0,timer,lastParams=null
 async function exportDetails(){if(exportBusy.value)return;exportBusy.value=true;exportError.value='';try{await downloadTeamWorkbook({queryApi:fetchTeamControl,params:params(),token:props.token,productName:productName.value,scope:scopeLabel.value,demo:props.demo});}catch(e){exportError.value=e.message||'导出失败，请重试'}finally{exportBusy.value=false}}
