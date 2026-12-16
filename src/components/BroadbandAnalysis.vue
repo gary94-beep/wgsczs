@@ -404,7 +404,7 @@ const detailResults=ref(null)
 const history=[],statuses=[{id:'all',name:'全部'},{id:'focus',name:'重点关注'},{id:'behind',name:'未达时序'},{id:'zero',name:'零产'},{id:'low',name:'低产'}]
 
 
-let sequence=0,searchTimer
+let sequence=0,searchTimer,resizeTimer
 
 
 const browserNavigation=inject('wgsc-browser-navigation',null)
@@ -608,7 +608,7 @@ watch(()=>props.statDate,()=>load(false))
 watch(()=>props.television,()=>{if(view.value!=='overview'){clearTimeout(searchTimer);load(false)}})
 function returnTvOverview(){save();clearTimeout(searchTimer);view.value='overview';categoryId.value='';tier.value='';query.value='';load(false);window.scrollTo(0,0)}
 function setTvStatus(value){view.value='details';setStatus(value)}
-function resizeTvPage(size){if(tvDetailPageSize.value===size)return;tvDetailPageSize.value=size;if(props.television&&view.value!=='overview'){clearTimeout(searchTimer);load(false,true,1)}}
+function resizeTvPage(size){if(tvDetailPageSize.value===size)return;tvDetailPageSize.value=size;if(props.television&&view.value!=='overview'){clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(busy.value)return;clearTimeout(searchTimer);load(false,true,1)},200)}}
 function loadTvPage(value){if(busy.value || value<1)return;clearTimeout(searchTimer);load(false,true,value)}
 async function focusTvObjects(){setTvStatus('focus');await nextTick();tvDetailView.value?.scrollToObjects()}
 
@@ -617,7 +617,7 @@ async function focusTvObjects(){setTvStatus('focus');await nextTick();tvDetailVi
 onMounted(()=>load(false))
 
 
-onUnmounted(()=>{sequence++;clearTimeout(searchTimer)})
+onUnmounted(()=>{sequence++;clearTimeout(searchTimer);clearTimeout(resizeTimer)})
 
 
 </script>

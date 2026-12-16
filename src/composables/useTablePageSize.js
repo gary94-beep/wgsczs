@@ -21,7 +21,7 @@ export function useTablePageSize(target,{enabled=()=>true,rowHeight,defaultSize,
  }
  function queue(){if(!frame&&active)frame=requestAnimationFrame(measure)}
  function stop(){observer?.disconnect();observer=null;window.removeEventListener('resize',queue);if(frame)cancelAnimationFrame(frame);frame=0}
- function start(){stop();if(!active)return;if(target.value){observer=new ResizeObserver(queue);observer.observe(target.value);const table=target.value.querySelector('table');if(table)observer.observe(table)}window.addEventListener('resize',queue);queue()}
+ function start(){stop();if(!active)return;if(target.value){observer=new ResizeObserver(queue);observer.observe(target.value)}window.addEventListener('resize',queue);queue()}
  watch([target,enabled],start,{flush:'post'})
  onMounted(start)
  onActivated(()=>{active=true;start()})

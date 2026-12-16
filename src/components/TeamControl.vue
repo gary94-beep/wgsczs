@@ -50,7 +50,7 @@ import locationIcon from '../assets/ui-icons/map-pin.svg'
 const props=defineProps({permission:Object,products:Array,token:String,demo:Boolean,navigationState:Object,television:{type:Boolean,default:false}})
 const emit=defineEmits(['navigation-change'])
 const tvDetailPageSize=ref(6)
-function resizeTvPage(size){if(tvDetailPageSize.value===size)return;tvDetailPageSize.value=size;if(props.television&&state.team){if(state.page!==1)state.page=1;else load()}}
+function resizeTvPage(size){if(tvDetailPageSize.value===size)return;tvDetailPageSize.value=size;if(props.television&&state.team){clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(busy.value)return;if(state.page!==1)state.page=1;else load()},200)}}
 const defaults={branchId:'',gridId:'',productId:'newNumbers',threshold:1,declineRate:10,declineValue:1,team:'',managerCode:'',relation:'本人',role:'',filter:'low',query:'',page:1}
 const initial={...defaults,...props.navigationState};if(!['low','change'].includes(initial.filter))initial.filter='low'
 const state=reactive(initial),draft=reactive({...state}),data=ref(null),busy=ref(false),error=ref(''),rulesOpen=ref(false)
@@ -91,7 +91,7 @@ function setMode(mode){if(state.filter===mode)return;Object.assign(state,{filter
 // Keep state.filter intact so returning to the team list restores the chosen warning mode.
 const params=()=>({...state,...(props.television&&state.team?{pageSize:tvDetailPageSize.value}:{}),filter:state.managerCode?'all':state.filter,metricMode:state.managerCode?'both':state.filter,phone:props.permission.phone})
 const cacheIdentity=()=>({token:props.token,permission:props.permission});const exportBusy=ref(false);let exportError=ref('')
-let sequence=0,timer,lastParams=null
+let sequence=0,timer,lastParams=null,resizeTimer
 async function exportDetails(){if(exportBusy.value)return;exportBusy.value=true;exportError.value='';try{await downloadTeamWorkbook({queryApi:fetchTeamControl,params:params(),token:props.token,productName:productName.value,scope:scopeLabel.value,demo:props.demo});}catch(e){exportError.value=e.message||'导出失败，请重试'}finally{exportBusy.value=false}}
 async function refresh(){if(busy.value||metaBusy.value)return;clearTeamControlCache(cacheIdentity());metadata.value=null;await load()}
 async function loadMeta(){
@@ -114,7 +114,7 @@ async function load(){const id=++sequence;busy.value=true;error.value='';const r
 watch(()=>JSON.stringify(state),()=>{clearTimeout(timer);sequence++;busy.value=true;timer=setTimeout(load,180);emit('navigation-change',JSON.parse(JSON.stringify(state)))},{immediate:true})
 watch(()=>JSON.stringify(props.navigationState),()=>{const next={...defaults,...props.navigationState};if(!['low','change'].includes(next.filter))next.filter='low';if(JSON.stringify(next)!==JSON.stringify(state)){Object.assign(state,next);Object.assign(draft,next)}})
 watch(()=>props.television,()=>{if(state.page!==1)state.page=1;else load()})
-onBeforeUnmount(()=>{clearTimeout(timer);sequence++})
+onBeforeUnmount(()=>{clearTimeout(timer);clearTimeout(resizeTimer);sequence++})
 const MetricPair=defineComponent({props:{metric:Object},setup(p){return()=>{const m=p.metric||{},signed=v=>`${v>0?'+':''}${format(v)}`;return h('div',{class:'tc-metric-block'},[
  h('div',{class:['tc-pair',{'tc-current-only':state.filter==='low'}]},[h('div',[h('span','本月累计'),h('strong',[format(m.month),h('small',m.unit)])]),...(state.filter==='change'?[h('div',[h('span','上月同期'),h('strong',[format(m.previous),h('small',m.unit)])])]:[])]),
  state.filter==='change'?h('p',{class:'tc-averages'},`本月日均 ${format(m.monthAverage)} · 上月同期日均 ${format(m.previousAverage)} ${m.unit||'户'}/日`):null,
