@@ -91,9 +91,6 @@
 .app-shell.tv-mode .tv-region-multi .tv-region-products-table tbody th{font-family:"Microsoft YaHei",sans-serif;font-size:17px}
 .app-shell.tv-mode .tv-region-multi .tv-region-products-table :is(.tv-region-tier-start,.tv-region-product-start){border-left:1px solid #345274}
 .app-shell.tv-mode .tv-region-multi table small{font-size:12px;margin-left:2px}
-.app-shell.tv-mode .tv-overview-ai-trigger{flex:none;min-height:36px;padding:6px 10px;border:1px solid #426d8c;border-radius:6px;background:transparent;color:#94e2ed;font-size:15px;white-space:nowrap}
-.app-shell.tv-mode .production-overview-page>.ai-analysis-card.tv-overview-ai-modal{position:fixed;z-index:120;top:50%;left:50%;transform:translate(-50%,-50%);width:min(900px,85vw);max-height:75vh;overflow:auto;padding:24px;box-shadow:0 0 0 100vmax #020b18c9}
-.app-shell.tv-mode .tv-overview-ai-close{margin-left:auto;padding:7px 12px;border:1px solid #4c7899;border-radius:6px;background:#102840;color:#def6ff;font-size:16px}
 @media(min-width:1101px) and (max-width:1500px){
  .app-shell.tv-mode .tv-region-multi .tv-region-products-table{font-size:13px}
  .app-shell.tv-mode .tv-region-multi .tv-region-products-table :is(th,td){padding:5px 1px}

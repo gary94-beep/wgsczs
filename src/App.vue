@@ -153,7 +153,7 @@
         <aside class="import-support"><section v-if="tvActive" class="tv-import-guidance"><h3>导入提示</h3><ol><li>下载当前模板，保留表头及字段格式。</li><li>目标月份按 YYYY-MM 填写。</li><li>同一区域、产品按月份维护目标。</li><li>产品目标支持日/月底线、基础、挑战值。</li></ol></section><UsageLogExport :permission="user" :token="token" /></aside></div>
       </template>
       <template v-else-if="stage === 'overview'">
-        <div class="overview-module-top"><header class="overview-module-heading"><div class="overview-module-row"><h2>生产总览</h2><p v-if="tvActive" class="tv-module-description">看区域产能，找经营短板</p><div class="overview-module-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ tvActive?tvOverviewScope.label:scopeName }}</span><span>{{ overviewPeriod==='day'?'日数据截至':'月数据截至' }} {{ overviewPeriod==='day'?dailyLabel(selectedCapacityClock):selectedCapacityClock.statDate||'暂无' }}</span><em v-if="isMock">示意数据</em></div><button v-if="tvActive&&(aiAnalysis.loading||aiAnalysis.error||aiAnswerOverview)" type="button" class="tv-overview-ai-trigger" @click="tvOverviewAiOpen=true">经营分析</button><button type="button" class="overview-module-refresh" :disabled="loading" @click="refreshDashboard" aria-label="刷新生产总览">↻<small>刷新</small></button></div></header></div>
+        <div class="overview-module-top"><header class="overview-module-heading"><div class="overview-module-row"><h2>生产总览</h2><p v-if="tvActive" class="tv-module-description">看区域产能，找经营短板</p><div class="overview-module-meta"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0z"/><circle cx="12" cy="10" r="2.5"/></svg>{{ tvActive?tvOverviewScope.label:scopeName }}</span><span>{{ overviewPeriod==='day'?'日数据截至':'月数据截至' }} {{ overviewPeriod==='day'?dailyLabel(selectedCapacityClock):selectedCapacityClock.statDate||'暂无' }}</span><em v-if="isMock">示意数据</em></div><button type="button" class="overview-module-refresh" :disabled="loading" @click="refreshDashboard" aria-label="刷新生产总览">↻<small>刷新</small></button></div></header></div>
         <section class="overview-controls" :class="{'tv-overview-scoped':tvActive}" aria-label="生产类型和数据来源">
           <ChannelTypeFilter v-model="selectedChannelType" @update:model-value="selectedChannel = ''" />
           <div v-if="tvActive" class="tv-overview-scope-filters" role="group" aria-label="生产总览区域筛选">
@@ -166,15 +166,15 @@
         <ProductionBoard :television="tvActive" v-model:period="overviewPeriod" :items="tvActive?tvOverviewItems:overview" :scope="tvActive?tvOverviewScope.label:scopeName" :stat-date="selectedCapacityClock.statDate" :daily-stat-date="selectedCapacityClock.dailyStatDate" :daily-stat-hour="selectedCapacityClock.dailyStatHour" :demo="isMock"
           :show-targets="!selectedChannelType" :clickable="!tvActive&&user.role !== 'grid'" @open="openProduct" />
         <TvRegionBoard v-if="tvActive" :groups="tvComparisonGroups" :period="overviewPeriod" :level="tvOverviewScope.level==='city'?'city':'branch'" :show-targets="!selectedChannelType" :title="tvOverviewScope.gridId?tvOverviewScope.label+'产能明细':undefined" />
-        <!-- AI 分析结果 -->
-        <section v-if="(aiAnalysis.loading || aiAnalysis.error || aiAnswerOverview)&&(!tvActive||tvOverviewAiOpen)" class="ai-analysis-card" :class="{'tv-overview-ai-modal':tvActive}" :role="tvActive?'dialog':undefined" :aria-modal="tvActive?'true':undefined" aria-label="AI 经营分析" tabindex="-1" @keydown.esc="tvOverviewAiOpen=false">
+        <!-- AI 分析结果：电视模式下常驻通栏展示，三段并列 -->
+        <section v-if="aiAnalysis.loading || aiAnalysis.error || aiAnswerOverview" class="ai-analysis-card" :class="{'ai-analysis-inline':tvActive}" aria-label="AI 经营分析">
           <header class="ai-analysis-head">
-            <h3>AI 经营分析</h3><button v-if="tvActive" type="button" class="tv-overview-ai-close" aria-label="关闭经营分析" @click="tvOverviewAiOpen=false">关闭 ×</button>
+            <h3>AI 经营分析</h3>
             <span v-if="aiUpdatedAtOverview">更新于 {{ formatTime(aiUpdatedAtOverview) }}</span>
           </header>
           <p v-if="aiAnalysis.loading" class="ai-analysis-hint">加载中...</p>
           <p v-else-if="aiAnalysis.error" class="ai-analysis-error">{{ aiAnalysis.error }}</p>
-          <AiAnalysisContent v-else :answer="aiAnswerOverview" :demo="isMock" />
+          <AiAnalysisContent v-else :answer="aiAnswerOverview" :demo="isMock" :columns="tvActive" />
         </section>
         <section v-if="!tvActive" class="product-section">
           <div class="section-head">
@@ -784,8 +784,6 @@ function gridsOf(branchId) { return dashboard.organization.grids.filter(item => 
 const scopeGridIds = computed(() => user.role === 'city' ? dashboard.organization.grids.map(item => item.gridId) : user.role === 'grid' ? [user.gridId] : gridsOf(user.branchId))
 const capacityCutoffLabel=computed(()=>dailyDate(selectedCapacityClock.value)!==selectedCapacityClock.value.statDate ? `日数据截至 ${dailyLabel(selectedCapacityClock.value)} · 月数据截至 ${selectedCapacityClock.value.statDate || '暂无'}` : `数据截止 ${dailyLabel(selectedCapacityClock.value)}`)
 const overview = computed(() => dashboard.products.map(item => ({ ...item, ...metric(item.productId, scopeGridIds.value, { level: user.role, id: user.role === 'grid' ? user.gridId : user.branchId }) })))
-const tvOverviewAiOpen=ref(false)
-watch(stage,value=>{if(value!=='overview')tvOverviewAiOpen.value=false})
 const tvOverviewBranchId=ref(''),tvOverviewGridId=ref('')
 const tvOverviewBranches=computed(()=>productionDrillBranches(dashboard.organization.branches).filter(b=>user.role==='city'||b.branchId===user.branchId))
 const tvOverviewEffectiveBranch=computed(()=>user.role==='city'?(tvOverviewBranches.value.some(b=>b.branchId===tvOverviewBranchId.value)?tvOverviewBranchId.value:''):user.branchId||'')

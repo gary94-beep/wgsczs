@@ -491,7 +491,7 @@ const rankLabel=r=>r?`${r.name}（${percent(r.completionRate)}）`:'暂无可评
 const whole=v=>finiteValue(v)===null?'—':Math.round(finiteValue(v)).toLocaleString('zh-CN')
 
 
-const cadences={contractors:'至少1天1条',managers:'2天1条',clerks:'3天1条',installers:'4天1条',stars:'5天1条',residents:'6天1条'}
+const cadences={contractors:'至少1天1条',managers:'2天1条',clerks:'3天1条',installers:'4天1条',residents:'5天1条',stars:'6天1条'}
 
 
 const signedPercent=v=>`${v>0?'+':''}${percent(v)}`

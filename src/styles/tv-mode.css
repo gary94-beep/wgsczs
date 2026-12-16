@@ -132,8 +132,8 @@
 .app-shell.tv-mode .production-overview-page:not(:has(>.tv-region-board))>.ai-analysis-card{grid-column:1/-1}
 .app-shell.tv-mode .ai-analysis-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}.app-shell.tv-mode .ai-analysis-head h3{margin:0;font-size:26px}.app-shell.tv-mode .ai-analysis-head>span{font-size:14px;color:var(--tv-muted)}
 .app-shell.tv-mode .ai-analysis-card :is(p,li){font-size:18px;color:#dce8f7;line-height:1.85}.app-shell.tv-mode .ai-analysis-card :is(.ai-analysis-demo,.ai-analysis-hint){color:#9bb8d6}
-.app-shell.tv-mode .ai-analysis-card .ai-label-overall{color:#d9ecff}.app-shell.tv-mode .ai-analysis-card .ai-label-advantage{color:#5fdfb7}.app-shell.tv-mode .ai-analysis-card .ai-label-weakness{color:#ffbf68}.app-shell.tv-mode .ai-analysis-card .ai-demo-notice{font-size:13px;color:#8faecc}
-.app-shell.tv-mode .tv-region-board{padding:20px;min-width:0}.tv-region-board>header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}.tv-region-board h3{margin:0;font-size:25px}.tv-region-board label{display:flex;align-items:center;gap:8px;font-size:16px;color:#b4c9e1}
+.app-shell.tv-mode .ai-analysis-card .ai-label-overall{color:#7cc6ff}.app-shell.tv-mode .ai-analysis-card .ai-label-advantage{color:#5fdfb7}.app-shell.tv-mode .ai-analysis-card .ai-label-weakness{color:#ffbf68}.app-shell.tv-mode .ai-analysis-card .ai-demo-notice{font-size:13px;color:#8faecc}
+.app-shell.tv-mode .tv-region-board{padding:20px;min-width:0}.tv-region-board>header{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}.tv-region-board h3{margin:0;font-size:23px}.tv-region-board label{display:flex;align-items:center;gap:8px;font-size:16px;color:#b4c9e1}
 .app-shell.tv-mode .tv-region-board select{font-size:16px;min-height:35px;max-width:160px;padding:5px 10px}
 /* Group each target tier above its completion rate and gap. */
 .tv-region-table-scroll{max-width:100%;overflow-x:auto}
@@ -274,7 +274,11 @@
 .app-shell.tv-mode .overview-controls .channel-type-filter{flex:0 1 400px}
 .app-shell.tv-mode .overview-controls .overview-source-tags{margin-left:auto}
 .app-shell.tv-mode .tv-overview-period{flex:none;align-self:center}
-.app-shell.tv-mode .production-overview-page>.ai-analysis-card{max-height:465px;overflow:auto}
+/* AI 经营分析常驻通栏：三栏并列，随内容自适应高度，不再作为弹窗 */
+.app-shell.tv-mode .production-overview-page>.ai-analysis-card{padding:12px 18px;max-height:none;overflow:visible}
+.app-shell.tv-mode .production-overview-page>.ai-analysis-card.ai-analysis-inline .ai-analysis-head{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #345274}
+.app-shell.tv-mode .production-overview-page>.ai-analysis-card.ai-analysis-inline .ai-analysis-head h3{font-size:23px}
+.app-shell.tv-mode .production-overview-page>.ai-analysis-card.ai-analysis-inline .ai-section{font-size:17px;line-height:1.45}
 
 /* Hourly dispatch: one slim top control row, combined right panel and full ranking row. */
 .app-shell.tv-mode .rollout{grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}

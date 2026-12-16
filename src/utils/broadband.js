@@ -5,8 +5,8 @@ export function createBroadbandEngine() {
     { id: 'managers', name: '行销/商企经理', unit: '人', cadence: '2天1条', icon: 'people' },
     { id: 'clerks', name: '营业员', unit: '人', cadence: '3天1条', icon: 'person' },
     { id: 'installers', name: '装维随销', unit: '人', cadence: '4天1条', icon: 'tools' },
-    { id: 'stars', name: '3星+渠道', unit: '渠道', cadence: '5天1条', icon: 'store' },
-    { id: 'residents', name: '终端驻店员', unit: '人', cadence: '6天1条', icon: 'person' }
+    { id: 'residents', name: '终端驻店员', unit: '人', cadence: '5天1条', icon: 'person' },
+    { id: 'stars', name: '3星+渠道', unit: '渠道', cadence: '6天1条', icon: 'store' }
   ];
   function numeric(v) { return v === null || v === undefined || String(v).replace(/\s/g, '') === '' || !isFinite(Number(v)) || Number(v) < 0 ? null : Number(v); }
   function calendar(value) {
