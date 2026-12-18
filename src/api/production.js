@@ -102,7 +102,28 @@ export async function importCapacity(target, rows, token, isDaily = false, isApp
 
 export async function importRows(target, rows, token, permission) {
   checkAdmin(permission)
-  return isMock ? mockImportRows(target, rows, permission) : gateway('imports', 'wgsc_importRows', { target, rows: JSON.stringify(rows) }, token)
+  // 权限表走 upsert（按 phone 逐行更新/插入），可分 200 行一批写入；其他 target 为 replace（每批会清空整表），必须一次性提交
+  if (target !== 'permission') {
+    return isMock ? mockImportRows(target, rows, permission) : gateway('imports', 'wgsc_importRows', { target, rows: JSON.stringify(rows) }, token)
+  }
+  const BATCH_SIZE = 200
+  const result = { total: rows.length, success: 0, skipped: 0, failed: 0, errors: [] }
+  for (let start = 0; start < rows.length; start += BATCH_SIZE) {
+    try {
+      const value = isMock
+        ? await mockImportRows(target, rows.slice(start, start + BATCH_SIZE), permission)
+        : await gateway('imports', 'wgsc_importRows', { target, rows: JSON.stringify(rows.slice(start, start + BATCH_SIZE)) }, token)
+      result.success += Number(value?.success) || 0
+      result.skipped += Number(value?.skipped) || 0
+      if (value?.failed || value?.errors?.length) { result.errors.push(...(value.errors || ['部分记录导入失败'])); break }
+    } catch (e) {
+      result.errors.push(`第${Math.floor(start / BATCH_SIZE) + 1}批：${e.message}`)
+      break
+    }
+  }
+  result.failed = result.total - result.success - result.skipped
+  result.interrupted = result.failed > 0
+  return result
 }
 
 export async function analyzeCapacity(params, token) {

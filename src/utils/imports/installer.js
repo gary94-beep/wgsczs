@@ -21,14 +21,27 @@ export function installerHeaderPositions(kind,header){const spec=installerFields
  })
 
 }
+// Excel 空日期占位：1900/01/00、1900-01-00、1900年01月00日 或数值 0
+function isPlaceholderDate(value){
+ if(value==null||value==='')return false
+ if(typeof value==='number')return value===0
+ if(value instanceof Date){const d=value;return d.getFullYear()===1900&&d.getMonth()===0&&d.getDate()<=1}
+ const s=String(value).trim().replace(/[年月/]/g,'-').replace(/日/g,'')
+ return /^1900-0?1-0?0(?:[\sT]|$)/.test(s)
+}
 function parse(kind,data){
  if(!Array.isArray(data)||data.length<2)throw new Error('文件内容为空')
  const spec=installerFields[kind],header=data[0].map(v=>String(v??'').trim()),seen=new Set(),result=[],used=new Set()
  const positions=installerHeaderPositions(kind,header)
+ // 所有 Date 类型列都要判空日期占位：投诉单的“工单创建时间”同样可能是 1900/1/0 0:00，
+ // 只判首约时间会漏掉该列，导致 date() 抛“日期不存在”中断整批导入
+ const dateIndexes=spec.map((field,index)=>field.type==='Date'&&positions[index]>=0?positions[index]:-1).filter(index=>index>=0)
 
  for(let i=1;i<data.length;i++){
   const source=data[i];if(!source.some(v=>v!=null&&String(v).trim()!==''))continue
-  const record={};try{spec.forEach((field,index)=>{let v=positions[index]<0?'':source[positions[index]];if(field.type==='BigDecimal'){if(v==null||['','-','—'].includes(String(v).trim()))v=null;else{const text=String(v).replace(/[,，￥¥元\s]/g,'');if(!/^[+-]?\d+(?:\.\d{1,2})?$/.test(text))throw new Error(`${field.label}须为最多两位小数的金额`);v=Number(text)}}else if(field.type==='Date')v=date(v,['dispatch_time','first_appointment_date','order_create_time','first_appt_date'].includes(field.field));else{v=String(v??'').trim();if(v.length>field.length)throw new Error(`${field.label}超出长度限制`)}record[field.field]=v});if(kind==='salary'){record.salary_month=month(record.salary_month);if(!record.staff_id)throw new Error('工号不能为空');const key=record.staff_id+'::'+record.salary_month;if(seen.has(key))throw new Error('同一工号同一月份重复');seen.add(key)}else if(kind==='orders'&&(!record.dispatch_time||!record.broadband_account))throw new Error('派单日期和宽带账号不能为空');result.push(record)}catch(e){throw new Error(`第${i+1}行：${e.message}`)}
+  // 任一日期列为 1900/01/00（Excel 空日期占位）的行视为无效记录，直接剔除
+  if(dateIndexes.some(index=>isPlaceholderDate(source[index])))continue
+  const record={};try{spec.forEach((field,index)=>{let v=positions[index]<0?'':source[positions[index]];if(field.type==='BigDecimal'){if(v==null||['','-','—'].includes(String(v).trim()))v=(field.field==='main_package_price'||field.field==='main_pkg_price')?0:null;else{const text=String(v).replace(/[,，￥¥元\s]/g,'');if(!/^[+-]?\d+(?:\.\d{1,2})?$/.test(text))throw new Error(`${field.label}须为最多两位小数的金额`);v=Number(text)}}else if(field.type==='Date')v=date(v,['dispatch_time','first_appointment_date','order_create_time','first_appt_date'].includes(field.field));else{v=String(v??'').trim();if(v.length>field.length)throw new Error(`${field.label}超出长度限制`)}record[field.field]=v});if(kind==='salary'){record.salary_month=month(record.salary_month);if(!record.staff_id)throw new Error('工号不能为空');const key=record.staff_id+'::'+record.salary_month;if(seen.has(key))throw new Error('同一工号同一月份重复');seen.add(key)}else if(kind==='orders'&&(!record.dispatch_time||!record.broadband_account))throw new Error('派单日期和宽带账号不能为空');result.push(record)}catch(e){throw new Error(`第${i+1}行：${e.message}`)}
  }
  if(!result.length)throw new Error('没有可导入记录');return result
 }
