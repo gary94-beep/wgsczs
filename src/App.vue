@@ -863,7 +863,10 @@ function navigationSnapshot() {
   overviewPeriod:overviewPeriod.value,tvOverviewBranch:tvOverviewBranchId.value,tvOverviewGrid:tvOverviewGridId.value,rollout:rolloutNavigation.value,broadband:broadbandNavigation.value,teamControl:teamNavigation.value}
 }
 function navigationKey(state) {
- if(state.stage==='installerOrders'||state.stage==='installerSalary'){const v=state.installer?.[state.stage==='installerOrders'?'orders':'salary']||{};return JSON.stringify([state.stage,v.view||'list',v.view==='list'?'':v.recordId||'',['group','history'].includes(v.view)?v.group||'':'',v.month||''])}
+ // 装维模块的历史层级只按「页面位置」划分：stage + view + recordId + group。
+ // month/branch/town/query/tab/orderType 都只是列表筛选，不写入 key——尤其 month 会在
+ // bootstrap 时由空值填成当月，若纳入 key 会多 commit 一条同页面历史，导致「返回」只刷新当前页。
+ if(state.stage==='installerOrders'||state.stage==='installerSalary'){const v=state.installer?.[state.stage==='installerOrders'?'orders':'salary']||{};return JSON.stringify([state.stage,v.view||'list',v.view==='list'?'':v.recordId||'',['group','history'].includes(v.view)?v.group||'':''])}
  if(state.stage==='rollout'){const r=state.rollout||{};return JSON.stringify(['rollout',r.branch||'',r.grid||''])}
  if(state.stage==='warnings'){const t=state.teamControl||{};return JSON.stringify(['warnings',t.team||'',t.managerCode||'',t.branchId||'',t.gridId||''])}
  if(state.stage==='broadband'){
