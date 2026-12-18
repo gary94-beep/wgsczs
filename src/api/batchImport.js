@@ -2,11 +2,6 @@
 // 网关侧各表均按唯一键 upsert（或 ON DUPLICATE KEY UPDATE），分批不会丢失前批数据；
 // 唯一例外是产能导入，它需在 App.vue 中按“首批清空、后续追加”调用 importCapacity，故不复用本执行器。
 export const BATCH_SIZE = 200
-// 装维逐行写入网关的保守批次。薪酬导入曾在平台报“自定义函数错误，未定义了事务回滚”，
-// 经本地直接执行脚本验证并非脚本逻辑或 SQL 调用量问题（50 行本地 101 次调用全部成功）。
-// 根因定位为平台对薪酬 UPDATE 写库的事务保护，已在网关改为 DELETE+INSERT 覆盖写入。
-// 保留较小批次仅为降低单次请求体积，非根因修复。
-export const INSTALLER_BATCH_SIZE = 50
 
 /**
  * @param {Array} rows 全量待导入行

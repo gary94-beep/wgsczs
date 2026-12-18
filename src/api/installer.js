@@ -1,6 +1,6 @@
 import {isMock,postHandle2} from './client.js'
 import {mockInstaller} from './mockInstaller.js'
-import {runBatched,INSTALLER_BATCH_SIZE} from './batchImport.js'
+import {runBatched} from './batchImport.js'
 const servicecode=import.meta.env.VITE_INSTALLER_SERVICE_CODE||'Fe23298d0b981b1c'
 async function call(funCode,params,token){
  if(isMock)return mockInstaller(funCode,params)
@@ -15,8 +15,7 @@ export const fetchInstallerOrder=(params,token)=>call('wgsc_instOrder',params,to
 export const fetchInstallerSalaryList=(params,token)=>sortedList('wgsc_instSalaryList',params,token)
 export const fetchInstallerSalary=async(params,token)=>salaryScope(await call('wgsc_instSalary',params,token))
 export async function importInstallerData(kind,rows,token,phone,onProgress){
- // 装维网关逐行写库，单批须更小，避免 Handle2 自定义函数因 SQL 调用过多被中断（见 batchImport.js 说明）
- return runBatched(rows,batch=>call('wgsc_instImport',{kind,rows:JSON.stringify(batch),phone},token),onProgress,INSTALLER_BATCH_SIZE)
+ return runBatched(rows,batch=>call('wgsc_instImport',{kind,rows:JSON.stringify(batch),phone},token),onProgress)
 }
 
 export const fetchInstallerExport=async(params,token)=>{const data=await call('wgsc_instExport',params,token);return params.kind==='salary'?salaryScope(data):data}
