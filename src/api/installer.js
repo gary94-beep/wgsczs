@@ -1,5 +1,6 @@
 import {isMock,postHandle2} from './client.js'
 import {mockInstaller} from './mockInstaller.js'
+import {runBatched} from './batchImport.js'
 const servicecode=import.meta.env.VITE_INSTALLER_SERVICE_CODE||'Fe23298d0b981b1c'
 async function call(funCode,params,token){
  if(isMock)return mockInstaller(funCode,params)
@@ -13,13 +14,8 @@ export const fetchInstallerOrders=(params,token)=>sortedList('wgsc_instOrders',p
 export const fetchInstallerOrder=(params,token)=>call('wgsc_instOrder',params,token)
 export const fetchInstallerSalaryList=(params,token)=>sortedList('wgsc_instSalaryList',params,token)
 export const fetchInstallerSalary=async(params,token)=>salaryScope(await call('wgsc_instSalary',params,token))
-export async function importInstallerData(kind,rows,token,phone){
- const result={total:rows.length,success:0,skipped:0,failed:0,errors:[]}
- for(let start=0;start<rows.length;start+=200){
-  try{const value=await call('wgsc_instImport',{kind,rows:JSON.stringify(rows.slice(start,start+200)),phone},token);result.success+=Number(value.success)||0;result.skipped+=Number(value.skipped)||0;if(value.failed||value.errors?.length){result.errors.push(...(value.errors||['部分记录导入失败']));break}}
-  catch(e){result.errors.push(`第${Math.floor(start/200)+1}批：${e.message}`);break}
- }
- result.failed=result.total-result.success-result.skipped;result.interrupted=result.failed>0;return result
+export async function importInstallerData(kind,rows,token,phone,onProgress){
+ return runBatched(rows,batch=>call('wgsc_instImport',{kind,rows:JSON.stringify(batch),phone},token),onProgress)
 }
 
 export const fetchInstallerExport=async(params,token)=>{const data=await call('wgsc_instExport',params,token);return params.kind==='salary'?salaryScope(data):data}

@@ -5,6 +5,7 @@ import { visibleDashboard, visibleSearchResults, visibleAnalysis } from '../util
 import { mockFetchChangeAlerts } from './mock.js'
 import { mockFetchAiAnalysis } from './mock.js'
 import { mockFetchDashboard, mockFetchPermission, mockGetMobileByToken, mockFetchAlerts, mockSearchCapacity, mockImportTargets, mockImportCapacity, mockImportRows, mockSaveSalesScript, mockImportSalesScripts } from './mock.js'
+import { runBatched } from './batchImport.js'
 
 const codes = { search: import.meta.env.VITE_SEARCH_SERVICE_CODE, common: import.meta.env.VITE_COMMON_SERVICE_CODE, biz: import.meta.env.VITE_BIZ_SERVICE_CODE, imports: import.meta.env.VITE_IMPORT_SERVICE_CODE, broadband: import.meta.env.VITE_BROADBAND_SERVICE_CODE, ai: import.meta.env.VITE_AI_SERVICE_CODE, test: import.meta.env.VITE_TEST_SERVICE_CODE }
 
@@ -76,17 +77,23 @@ export async function fetchChangeAlerts(params, token) {
 function checkAdmin(permission) {
   if (permission?.isSuperAdmin !== true) throw new Error('仅超级管理员可导入或维护')
 }
-export async function importTargets(rows, permission, token) {
+export async function importTargets(rows, permission, token, onProgress) {
   checkAdmin(permission)
-  return isMock ? mockImportTargets(rows, permission) : gateway('imports', 'wgsc_importTargets', { rows: JSON.stringify(rows) }, token)
+  // 目标表按 (gridId, productId) upsert（ON DUPLICATE KEY UPDATE），分批安全；200 行/批
+  return runBatched(rows, batch => isMock
+    ? mockImportTargets(batch, permission)
+    : gateway('imports', 'wgsc_importTargets', { rows: JSON.stringify(batch) }, token), onProgress)
 }
 export async function saveSalesScript(script, permission, token) {
   checkAdmin(permission)
   return isMock ? mockSaveSalesScript(script, permission) : gateway('imports', 'wgsc_saveSalesScript', { script: JSON.stringify(script) }, token)
 }
-export async function importSalesScripts(rows, permission, token) {
+export async function importSalesScripts(rows, permission, token, onProgress) {
   checkAdmin(permission)
-  return isMock ? mockImportSalesScripts(rows, permission) : gateway('imports', 'wgsc_importSalesScripts', { rows: JSON.stringify(rows) }, token)
+  // 话术按 product_id upsert，分批安全；200 行/批
+  return runBatched(rows, batch => isMock
+    ? mockImportSalesScripts(batch, permission)
+    : gateway('imports', 'wgsc_importSalesScripts', { rows: JSON.stringify(batch) }, token), onProgress)
 }
 
 export async function importCapacity(target, rows, token, isDaily = false, isAppend = false) {
@@ -100,30 +107,13 @@ export async function importCapacity(target, rows, token, isDaily = false, isApp
       }, token)
 }
 
-export async function importRows(target, rows, token, permission) {
+export async function importRows(target, rows, token, permission, onProgress) {
   checkAdmin(permission)
-  // 权限表走 upsert（按 phone 逐行更新/插入），可分 200 行一批写入；其他 target 为 replace（每批会清空整表），必须一次性提交
-  if (target !== 'permission') {
-    return isMock ? mockImportRows(target, rows, permission) : gateway('imports', 'wgsc_importRows', { target, rows: JSON.stringify(rows) }, token)
-  }
-  const BATCH_SIZE = 200
-  const result = { total: rows.length, success: 0, skipped: 0, failed: 0, errors: [] }
-  for (let start = 0; start < rows.length; start += BATCH_SIZE) {
-    try {
-      const value = isMock
-        ? await mockImportRows(target, rows.slice(start, start + BATCH_SIZE), permission)
-        : await gateway('imports', 'wgsc_importRows', { target, rows: JSON.stringify(rows.slice(start, start + BATCH_SIZE)) }, token)
-      result.success += Number(value?.success) || 0
-      result.skipped += Number(value?.skipped) || 0
-      if (value?.failed || value?.errors?.length) { result.errors.push(...(value.errors || ['部分记录导入失败'])); break }
-    } catch (e) {
-      result.errors.push(`第${Math.floor(start / BATCH_SIZE) + 1}批：${e.message}`)
-      break
-    }
-  }
-  result.failed = result.total - result.success - result.skipped
-  result.interrupted = result.failed > 0
-  return result
+  // 网关 wgsc_importRows 的所有 target 均按唯一键 upsert（permission 为单独分支），逐行更新/插入、不清空表，
+  // 因此全部按 200 行/批写入均安全；产能导入是唯一的 replace 场景，走 importCapacity 另行处理。
+  return runBatched(rows, batch => isMock
+    ? mockImportRows(target, batch, permission)
+    : gateway('imports', 'wgsc_importRows', { target, rows: JSON.stringify(batch) }, token), onProgress)
 }
 
 export async function analyzeCapacity(params, token) {

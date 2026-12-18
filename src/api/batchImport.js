@@ -1,0 +1,38 @@
+// 统一分批导入执行器：所有导入统一按 200 行一批写入，并逐批上报进度。
+// 网关侧各表均按唯一键 upsert（或 ON DUPLICATE KEY UPDATE），分批不会丢失前批数据；
+// 唯一例外是产能导入，它需在 App.vue 中按“首批清空、后续追加”调用 importCapacity，故不复用本执行器。
+export const BATCH_SIZE = 200
+
+/**
+ * @param {Array} rows 全量待导入行
+ * @param {(batch:Array, batchNo:number)=>Promise<any>} runBatch 单批写入（返回网关/.mock 的结果）
+ * @param {(current:number, total:number)=>void} [onProgress] 进度回调（可选，向后兼容）
+ * @returns {Promise<{total:number,success:number,skipped:number,imported:number,failed:number,errors:Array,interrupted:boolean,totalBatches:number}>}
+ */
+export async function runBatched(rows, runBatch, onProgress) {
+  const total = Array.isArray(rows) ? rows.length : 0
+  const totalBatches = Math.ceil(total / BATCH_SIZE)
+  const result = { total, success: 0, skipped: 0, imported: 0, failed: 0, errors: [], interrupted: false, totalBatches }
+  for (let start = 0; start < total; start += BATCH_SIZE) {
+    const batchNo = Math.floor(start / BATCH_SIZE) + 1
+    if (typeof onProgress === 'function') onProgress(batchNo, totalBatches)
+    const batch = rows.slice(start, start + BATCH_SIZE)
+    try {
+      const value = await runBatch(batch, batchNo)
+      if (value?.success != null) result.success += Number(value.success) || 0
+      else if (value?.imported != null) result.success += Number(value.imported) || 0
+      result.skipped += Number(value?.skipped) || 0
+      result.imported += Number(value?.imported) || 0
+      if (Number(value?.failed) > 0 || value?.errors?.length) {
+        result.errors.push(...(value.errors || [`第 ${batchNo} 批有记录写入失败`]))
+        break
+      }
+    } catch (e) {
+      result.errors.push(`第${batchNo}批：${e.message}`)
+      break
+    }
+  }
+  result.failed = Math.max(0, result.total - result.success - result.skipped)
+  result.interrupted = result.failed > 0
+  return result
+}

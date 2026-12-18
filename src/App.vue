@@ -382,7 +382,7 @@
           :class="{ active: ['warnings', 'monitor', 'alerts'].includes(stage) }" @click="openMonitor"><i
             class="bottom-icon bottom-alert" :style="teamNavIconStyle" aria-hidden="true"></i><span>队伍盯控</span></button></nav>
     </main>
-    <main v-if="loading" class="loading-mask"><span class="loading-spinner"></span><span>加载中...</span></main>
+    <main v-if="loading" class="loading-mask"><span class="loading-spinner"></span><span>{{ loadingText || '加载中...' }}</span><small v-if="loadingText" class="loading-note">导入进行中，请勿关闭当前页面或刷新</small></main>
     <div v-if="toast.show" class="toast" :class="toast.type">{{ toast.message }}</div>
     <div v-if="installerClearTarget" class="import-error-mask" @click.self="!installerClearing&&(installerClearTarget='')"><section class="import-error-sheet installer-clear-dialog" role="dialog" aria-modal="true" aria-label="清除工单确认"><header><h3>清除{{ installerClearTarget==='complaint'?'投诉单':'开通及提速单' }}</h3></header><p>清除范围：{{ installerClearTarget==='complaint'?'投诉单':'开通及提速单' }}的全部工单。清除后可重新导入最新数据。</p><p>确认清除后，原工单数据将被删除。</p><footer><button type="button" :disabled="installerClearing" @click="installerClearTarget=''">取消</button><button type="button" :disabled="installerClearing" @click="confirmInstallerClear">{{ installerClearing?'正在清除…':'确认清除' }}</button></footer></section></div>
     <!-- 全局唯一的文件上传组件 -->
@@ -499,6 +499,8 @@ const updateLoginWidth=()=>{desktopLoginWidth.value=window.innerWidth}
 onMounted(()=>window.addEventListener('resize',updateLoginWidth))
 onUnmounted(()=>window.removeEventListener('resize',updateLoginWidth))
 const loading = ref(false)
+const loadingText = ref('')
+function showImportProgress(current, total) { loadingText.value = `正在导入第 ${current}/${total} 批` }
 const token = ref('')
 const loginPhone = ref('')
 const loginCode = ref('')
@@ -661,12 +663,13 @@ async function handleUnifiedFileChange(event) {
   if (loading.value) return
   if (file.size > 5 * 1024 * 1024) return showToast('文件过大，请控制在 5MB 以内', 'warning')
   loading.value = true
+  loadingText.value = ''
   try {
     const installerKind=({installerOrder:'orders',installerComplaint:'complaint',installerSalary:'salary'})[item.key]
     const data = installerKind?await parseInstallerFile(file,installerKind):await parseExcelFile(file)
     let rows = item.parse(data)
     if(['installerOrder','installerComplaint','installerSalary'].includes(item.key)){
-      const result=await importInstallerData(item.key==='installerOrder'?'orders':item.key==='installerComplaint'?'complaint':'salary',rows,token.value,user.phone);handleImportResult(result);if(result.success>0)installerRefreshVersion.value++
+      const result=await importInstallerData(item.key==='installerOrder'?'orders':item.key==='installerComplaint'?'complaint':'salary',rows,token.value,user.phone,showImportProgress);handleImportResult(result);if(result.success>0)installerRefreshVersion.value++
     } else if (item.isCapacity) {
       rows = normalizeCapacityRows(rows)
       // 【新增逻辑】：为了兼容后端的统一入口，将日表Key转换为基础表Key
@@ -675,13 +678,15 @@ async function handleUnifiedFileChange(event) {
       if (item.key === 'channelDay') targetKey = 'channel'
       if (item.key === 'staffDay') targetKey = 'staff'
       // 调用接口时，传入 isDaily 标识
-      const batchSize = 500
+      const batchSize = 200
       let imported = 0
       let unsent = 0
       const importErrors = []
+      const totalBatches = Math.ceil(rows.length / batchSize)
       for (let start = 0; start < rows.length; start += batchSize) {
         const batch = rows.slice(start, start + batchSize)
         const batchNumber = Math.floor(start / batchSize) + 1
+        showImportProgress(batchNumber, totalBatches)
         try {
           const batchResult = await importCapacity(targetKey, batch, token.value, item.isDaily === true, start > 0)
           imported += Number(batchResult?.success) || 0
@@ -702,7 +707,7 @@ async function handleUnifiedFileChange(event) {
       await refreshAfterImport()
       handleImportResult(result)
     } else {
-      const result = await importRows(item.key, rows, token.value, user)
+      const result = await importRows(item.key, rows, token.value, user, showImportProgress)
       await refreshAfterImport()
       handleImportResult(result)
     }
@@ -710,6 +715,7 @@ async function handleUnifiedFileChange(event) {
     showToast(error.message || `${item.label}导入失败`, 'error')
   } finally {
     loading.value = false
+    loadingText.value = ''
   }
 }
 function handleImportResult(result) {
@@ -1120,7 +1126,8 @@ async function handleTargetFile(event) {
     if (user.isSuperAdmin !== true) throw new Error('仅超级管理员可导入目标')
     const rows = await parseTargetFile(file, dashboard)
     loading.value = true
-    const result = await importTargets(rows, user, token.value)
+    loadingText.value = ''
+    const result = await importTargets(rows, user, token.value, showImportProgress)
     await loadDashboard()
     if (result.failed) throw new Error(`成功 ${result.success || 0} 条，失败 ${result.failed} 条：${(result.errors || []).join('；')}`)
     showToast(`已导入 ${result.imported ?? rows.length} 条目标`)
@@ -1128,6 +1135,7 @@ async function handleTargetFile(event) {
     showToast(error.message || '导入失败', 'error')
   } finally {
     loading.value = false
+    loadingText.value = ''
   }
 }
 async function handleScriptFile(event) {
@@ -1140,11 +1148,12 @@ async function handleScriptFile(event) {
     if (!/\.csv$/i.test(file.name)) throw new Error('请导入CSV格式话术模板')
     if (file.size > 200000) throw new Error('文件大小不能超过200KB')
     const rows = validateScriptImport(parseCsv((await file.text()).replace(/^\ufeff/, '')), dashboard.products)
-    const result = await importSalesScripts(rows, user, token.value)
+    loadingText.value = ''
+    const result = await importSalesScripts(rows, user, token.value, showImportProgress)
     await loadDashboard()
     showToast(`已导入 ${result.imported} 条话术`)
   } catch (error) { showToast(error.message || '话术导入失败', 'error') }
-  finally { loading.value = false }
+  finally { loading.value = false; loadingText.value = '' }
 }
 function formatTime(val) {
   if (!val) return ''
